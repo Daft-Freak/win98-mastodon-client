@@ -10,6 +10,7 @@ set(CMAKE_C_FLAGS_INIT "-static-libgcc -D_WIN32_WINNT=0x400")
 set(CMAKE_CXX_FLAGS_INIT "-static-libstdc++ ${CMAKE_C_FLAGS_INIT}")
 
 set(CMAKE_EXE_LINKER_FLAGS_INIT "-Wl,-Bstatic,--whole-archive -lpthread -Wl,-Bdynamic,--no-whole-archive")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "-Wl,-Bstatic,--whole-archive -lpthread -Wl,-Bdynamic,--no-whole-archive")
 
 set(CMAKE_FIND_ROOT_PATH /usr/${TOOLCHAIN_PREFIX})
 
