@@ -5,6 +5,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 project(win98test)
 
+add_subdirectory(https)
+
 add_executable(win98test WIN32
     app.cpp
     main.cpp
