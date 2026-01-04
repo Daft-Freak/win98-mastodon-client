@@ -1,0 +1,6 @@
+[
+    {
+        "name": "mingw-w64-i686",
+        "toolchainFile": "${workspaceFolder}/mingw-w64-i686.toolchain"
+    }
+]

@@ -1,0 +1,14 @@
+cmake_minimum_required(VERSION 3.13.0)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+project(win98test)
+
+add_executable(win98test WIN32
+    app.cpp
+    main.cpp
+    main_window.cpp
+)
+
+target_compile_definitions(win98test PRIVATE WIN32_LEAN_AND_MEAN)

@@ -1,0 +1,67 @@
+#include "main_window.hpp"
+
+#include "app.hpp"
+
+MainWindow::MainWindow()
+{}
+
+void MainWindow::create()
+{
+    auto instHandle = App::get()->getInstanceHandle();
+
+    // create class (there should only be one main window)
+    WNDCLASSEX wc = {};
+
+    wc.cbSize        = sizeof(WNDCLASSEX);
+    wc.lpfnWndProc   = App::wndProc;
+    wc.hInstance     = instHandle;
+    wc.hIcon         = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hCursor       = LoadCursor(nullptr, IDC_ARROW);
+    wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    wc.lpszClassName = className;
+    wc.hIconSm       = LoadIcon(nullptr, IDI_APPLICATION);
+
+    if(!RegisterClassEx(&wc))
+    {
+        MessageBox(NULL, "RegisterClassEx Failed!", "Error!", MB_ICONEXCLAMATION | MB_OK);
+        ExitProcess(1);
+    }
+
+    // create window
+    windowHandle = CreateWindowEx(0, className, "Window", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 400, 300, nullptr, nullptr, instHandle, nullptr);
+
+    if(!windowHandle)
+    {
+        MessageBox(NULL, "CreateWindowEx Failed!", "Error!", MB_ICONEXCLAMATION | MB_OK);
+        ExitProcess(1);
+    }
+}
+
+MainWindow::~MainWindow()
+{
+    UnregisterClass(className, App::get()->getInstanceHandle());
+}
+
+LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch(msg)
+    {
+        case WM_CLOSE:
+            DestroyWindow(hwnd);
+        break;
+
+        case WM_DESTROY:
+            PostQuitMessage(0);
+        break;
+
+        default:
+            return DefWindowProc(hwnd, msg, wParam, lParam);
+    }
+    return 0;
+}
+
+void MainWindow::show(int cmd)
+{
+    ShowWindow(windowHandle, cmd);
+    UpdateWindow(windowHandle);
+}
