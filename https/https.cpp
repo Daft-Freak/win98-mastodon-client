@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <charconv>
 #include <string>
 
@@ -381,6 +382,10 @@ bool HTTPSClient::parse(const char *data, size_t len)
             {
                 // have to copy to add terminators...
                 std::string keyCopy(key), valueCopy(value);
+
+                // lowercase key
+                std::transform(keyCopy.begin(), keyCopy.end(), keyCopy.begin(), ::tolower);
+
                 headerCb(this, keyCopy.c_str(), valueCopy.c_str(), userData);
             }
         }
