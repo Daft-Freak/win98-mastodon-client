@@ -14,3 +14,4 @@ add_executable(win98test WIN32
 )
 
 target_compile_definitions(win98test PRIVATE WIN32_LEAN_AND_MEAN)
+target_link_libraries(win98test PRIVATE shlwapi)

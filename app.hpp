@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <windows.h>
 
 #include "main_window.hpp"
@@ -14,7 +16,9 @@ public:
 
     int loop();
 
-    HINSTANCE getInstanceHandle() {return instanceHandle;}
+    HINSTANCE getInstanceHandle() const {return instanceHandle;}
+
+    const std::string &getExeDirectory() const {return exeDir;}
 
     static App *create(HINSTANCE instance, LPSTR cmdLine);
     static void destroy();
@@ -25,6 +29,8 @@ public:
 
 private:
     HINSTANCE instanceHandle;
+
+    std::string exeDir;
 
     MainWindow mainWindow;
 

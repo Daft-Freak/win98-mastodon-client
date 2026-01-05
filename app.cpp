@@ -1,3 +1,4 @@
+#include <shlwapi.h>
 
 #include "app.hpp"
 
@@ -5,6 +6,11 @@ App *App::instance = nullptr;
 
 App::App(HINSTANCE instance, LPSTR cmdLine) : instanceHandle(instance)
 {
+    char filename[MAX_PATH];
+    GetModuleFileName(nullptr, filename, MAX_PATH);
+    PathRemoveFileSpec(filename);
+
+    exeDir = filename;
 }
 
 App::~App()
