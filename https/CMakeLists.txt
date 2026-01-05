@@ -36,6 +36,7 @@ add_dependencies(mbedtls mbedtls-build)
 add_library(https SHARED https.cpp)
 
 target_compile_definitions(https PRIVATE BUILDING_LIB)
+target_include_directories(https PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_link_libraries(https PRIVATE mbedtls)
 
 # test program
