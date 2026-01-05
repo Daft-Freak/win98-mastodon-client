@@ -66,7 +66,7 @@ struct HTTPSClient final
     void setHeaderCallback(HTTPSHeaderCallback cb);
     void setDataCallback(HTTPSDataCallback cb);
 
-    bool get(const char *path);
+    bool get(const char *path, const char *headers);
 
     int getStatus() const {return status;}
 
@@ -203,7 +203,7 @@ void HTTPSClient::setDataCallback(HTTPSDataCallback cb)
     dataCb = cb;
 }
 
-bool HTTPSClient::get(const char *path)
+bool HTTPSClient::get(const char *path, const char *headers)
 {
     // clear any old response data
 
@@ -230,9 +230,10 @@ bool HTTPSClient::get(const char *path)
     
     // build request
     char buf[1024];
-    int len = snprintf(buf, sizeof(buf), "GET %s HTTP/1.0\r\nHost: %s\r\n\r\n",
+    int len = snprintf(buf, sizeof(buf), "GET %s HTTP/1.0\r\nHost: %s\r\n%s\r\n",
         path,
-        host.c_str()
+        host.c_str(),
+        headers
     );
 
     // write request
@@ -443,9 +444,9 @@ void HTTPSClient_setDataCallback(HTTPSClient *client, HTTPSDataCallback cb)
     client->setDataCallback(cb);
 }
 
-bool HTTPSClient_get(HTTPSClient *client, const char *path)
+bool HTTPSClient_get(HTTPSClient *client, const char *path, const char *headers)
 {
-    return client->get(path);
+    return client->get(path, headers);
 }
 
 int HTTPSClient_getStatus(HTTPSClient *client)

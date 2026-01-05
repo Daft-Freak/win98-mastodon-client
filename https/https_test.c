@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
     if(HTTPSClient_open(client, host, 443))
     {
         printf("get...\n");
-        if(HTTPSClient_get(client, path))
+        if(HTTPSClient_get(client, path, ""))
             printf("status: %i\n", HTTPSClient_getStatus(client));
 
         printf("close...\n");
