@@ -7,6 +7,11 @@ project(win98test)
 
 add_subdirectory(https)
 
+# json parsing
+include(FetchContent)
+FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
+FetchContent_MakeAvailable(json)
+
 add_executable(win98test WIN32
     app.cpp
     main.cpp
@@ -14,4 +19,8 @@ add_executable(win98test WIN32
 )
 
 target_compile_definitions(win98test PRIVATE WIN32_LEAN_AND_MEAN)
-target_link_libraries(win98test PRIVATE shlwapi)
+target_link_libraries(win98test PRIVATE
+    nlohmann_json::nlohmann_json
+
+    shlwapi
+)
