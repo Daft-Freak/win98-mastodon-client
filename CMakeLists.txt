@@ -14,12 +14,15 @@ FetchContent_MakeAvailable(json)
 
 add_executable(win98test WIN32
     app.cpp
-    main.cpp
     main_window.cpp
+    main.cpp
+    mastodon_api.cpp
 )
 
 target_compile_definitions(win98test PRIVATE WIN32_LEAN_AND_MEAN)
 target_link_libraries(win98test PRIVATE
+    https
+
     nlohmann_json::nlohmann_json
 
     shlwapi
