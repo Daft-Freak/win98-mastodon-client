@@ -14,6 +14,7 @@ FetchContent_MakeAvailable(json)
 
 add_executable(win98test WIN32
     app.cpp
+    html_parser.cpp
     main_window.cpp
     main.cpp
     mastodon_api.cpp
@@ -25,5 +26,6 @@ target_link_libraries(win98test PRIVATE
 
     nlohmann_json::nlohmann_json
 
+    msxml2
     shlwapi
 )
