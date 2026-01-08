@@ -35,6 +35,8 @@ void MainWindow::create()
         MessageBox(NULL, "CreateWindowEx Failed!", "Error!", MB_ICONEXCLAMATION | MB_OK);
         ExitProcess(1);
     }
+
+    loadConfig();
 }
 
 MainWindow::~MainWindow()
@@ -64,4 +66,21 @@ void MainWindow::show(int cmd)
 {
     ShowWindow(windowHandle, cmd);
     UpdateWindow(windowHandle);
+}
+
+void MainWindow::loadConfig()
+{
+    auto path = App::get()->getExeDirectory();
+    path.append("\\config.ini");
+
+    char buf[100];
+
+    if(GetPrivateProfileString("config", "host", "", buf, sizeof(buf), path.c_str()) > 0)
+    {
+        if(!api.setHost(buf))
+            MessageBox(windowHandle, "Setting API host failed!", "Error", MB_ICONERROR | MB_OK);
+    }
+
+    if(GetPrivateProfileString("config", "token", "", buf, sizeof(buf), path.c_str()) > 0)
+        api.setToken(buf);
 }

@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include "mastodon_api.hpp"
+
 class MainWindow final
 {
 public:
@@ -14,7 +16,11 @@ public:
     LRESULT wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 private:
+    void loadConfig();
+
     static constexpr char className[] = "MainWindow";
 
     HWND windowHandle = nullptr;
+
+    MastodonAPI api;
 };
