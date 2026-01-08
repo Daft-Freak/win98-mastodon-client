@@ -1,0 +1,5 @@
+#define IDR_MAINMENU 101
+
+#define ID_FILE_EXIT  9001
+
+#define ID_HELP_ABOUT 9002

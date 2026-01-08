@@ -1,6 +1,7 @@
 #include "main_window.hpp"
 
 #include "app.hpp"
+#include "resource.h"
 
 MainWindow::MainWindow()
 {}
@@ -18,6 +19,7 @@ void MainWindow::create()
     wc.hIcon         = LoadIcon(nullptr, IDI_APPLICATION);
     wc.hCursor       = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    wc.lpszMenuName  = MAKEINTRESOURCE(IDR_MAINMENU);
     wc.lpszClassName = className;
     wc.hIconSm       = LoadIcon(nullptr, IDI_APPLICATION);
 
@@ -50,11 +52,27 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         case WM_CLOSE:
             DestroyWindow(hwnd);
-        break;
+            break;
+
+        // menu items
+        case WM_COMMAND:
+        {
+            switch(LOWORD(wParam))
+            {
+                case ID_FILE_EXIT:
+                    PostMessage(hwnd, WM_CLOSE, 0, 0);
+                    break;
+
+                case ID_HELP_ABOUT:
+                    MessageBox(hwnd, "A program!", "About", MB_ICONINFORMATION | MB_OK);
+                    break;
+            }
+            break;
+        }
 
         case WM_DESTROY:
             PostQuitMessage(0);
-        break;
+            break;
 
         default:
             return DefWindowProc(hwnd, msg, wParam, lParam);
