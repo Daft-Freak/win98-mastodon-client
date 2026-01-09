@@ -19,6 +19,7 @@ add_executable(win98test WIN32
     main.cpp
     mastodon_api.cpp
     resource.rc
+    timestamp.cpp
 )
 
 target_compile_definitions(win98test PRIVATE WIN32_LEAN_AND_MEAN)
