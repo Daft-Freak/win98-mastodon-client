@@ -39,6 +39,64 @@ void MastodonAPI::setToken(std::string_view token)
     this->token = token;
 }
 
+std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
+{
+    auto path = std::string("/api/v1/statuses/").append(id);
+
+    auto json = jsonGet(path.c_str());
+
+    if(getStatusCode() != 200 || json.is_discarded())
+        return {};
+
+    Status ret = {};
+
+    ret.id = json["id"].get<std::string>();
+    ret.uri = json["uri"].get<std::string>();
+    ret.createdAt.parse(json["created_at"].get<std::string>());
+
+    // only storing the id for now
+    // maybe cache the data?
+    ret.accountId = json["account"]["id"].get<std::string>();
+
+    ret.content = json["content"].get<std::string>();
+
+    // parse visibility to enum
+    auto visibilityStr = json["visibility"].get<std::string>();
+
+    if(visibilityStr == "public")
+        ret.visibility = StatusVisibility::Public;
+    else if(visibilityStr == "unlisted")
+        ret.visibility = StatusVisibility::Unlisted;
+    else if(visibilityStr == "private")
+        ret.visibility = StatusVisibility::Private;
+    else if(visibilityStr == "direct")
+        ret.visibility = StatusVisibility::Direct;
+
+    if(json["sensitive"].get<bool>())
+        ret.flags |= Status_Sensitive;
+
+    ret.spoilerText = json["spoiler_text"];
+
+    ret.reblogsCount = json["reblogs_count"].get<int>();
+    ret.favouritesCount = json["favourites_count"].get<int>();
+    ret.quotesCount = json["quotes_count"].get<int>();
+    ret.repliesCount = json["replies_count"].get<int>();
+
+    if(json["favourited"].is_boolean() && json["favourited"].get<bool>())
+        ret.flags |= Status_Favourited;
+
+    if(json["reblogged"].is_boolean() && json["reblogged"].get<bool>())
+        ret.flags |= Status_Reblogged;
+
+    if(json["muted"].is_boolean() && json["muted"].get<bool>())
+        ret.flags |= Status_Muted;
+
+    if(json["bookmarked"].is_boolean() && json["bookmarked"].get<bool>())
+        ret.flags |= Status_Bookmarked;
+
+    return ret;
+}
+
 json MastodonAPI::jsonGet(const char *path)
 {
     // prepare auth header
