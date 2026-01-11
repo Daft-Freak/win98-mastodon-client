@@ -2,6 +2,7 @@
 
 #include "app.hpp"
 #include "resource.h"
+#include "status_control.hpp"
 
 MainWindow::MainWindow()
 {}
@@ -39,10 +40,22 @@ void MainWindow::create()
     }
 
     loadConfig();
+
+    // attempt to display a status
+    auto status = api.getStatus("115860558642813135");
+
+    if(status)
+    {
+        RECT r;
+        GetClientRect(windowHandle, &r);
+        statusControl = new StatusControl(api, *status, windowHandle, r.left, r.top, r.right - r.left);
+    }
 }
 
 MainWindow::~MainWindow()
 {
+    delete statusControl;
+
     UnregisterClass(className, App::get()->getInstanceHandle());
 }
 
@@ -74,6 +87,14 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             PostQuitMessage(0);
             break;
 
+        case WM_SIZE:
+        {
+            UINT width = LOWORD(lParam);
+            if(statusControl)
+                statusControl->setWidth(width);
+
+            break;
+        }
         default:
             return DefWindowProc(hwnd, msg, wParam, lParam);
     }

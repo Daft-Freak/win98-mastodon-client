@@ -4,6 +4,8 @@
 
 #include "mastodon_api.hpp"
 
+class StatusControl;
+
 class MainWindow final
 {
 public:
@@ -23,4 +25,6 @@ private:
     HWND windowHandle = nullptr;
 
     MastodonAPI api;
+
+    StatusControl *statusControl = nullptr;
 };
