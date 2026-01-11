@@ -3,8 +3,10 @@
 #include "app.hpp"
 #include "html_parser.hpp"
 
-#define IDC_DATE_STATIC 101
-#define IDC_CONTENT_STATIC 102
+#define IDC_DISPLAY_NAME_STATIC 101
+#define IDC_HANDLE_STATIC       102
+#define IDC_DATE_STATIC         103
+#define IDC_CONTENT_STATIC      104
 
 bool StatusControl::classRegistered = false;
 
@@ -44,9 +46,12 @@ StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status
     // create children
     auto dateTime = status.createdAt.formatDate() + " " + status.createdAt.formatTime();
     convertStatusContent();
+    getAccountInfo();
 
-    dateControl    = CreateWindow("STATIC", dateTime.c_str(), WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DATE_STATIC, instHandle, nullptr); 
-    contentControl = CreateWindow("STATIC", contentText.c_str(), WS_CHILD | WS_VISIBLE, 0, 40, 150, 100, windowHandle, (HMENU)IDC_CONTENT_STATIC, instHandle, nullptr);
+    displayNameControl = CreateWindow("STATIC", accountDisplayName.c_str(), WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DISPLAY_NAME_STATIC, instHandle, nullptr);
+    handleControl      = CreateWindow("STATIC", accountHandle.c_str()     , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_HANDLE_STATIC      , instHandle, nullptr);
+    dateControl        = CreateWindow("STATIC", dateTime.c_str()          , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DATE_STATIC        , instHandle, nullptr);
+    contentControl     = CreateWindow("STATIC", contentText.c_str()       , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_CONTENT_STATIC     , instHandle, nullptr);
     
     // set width to calculate layout
     setWidth(width);
@@ -73,20 +78,30 @@ void StatusControl::setWidth(int width)
     };
 
     // measure size of text
+    auto displayNameHeight = measureText(displayNameControl).bottom;
+    auto handleHeight = measureText(handleControl).bottom;
     auto dateHeight = measureText(dateControl).bottom;
 
     auto contentRect = measureText(contentControl);
+
+    // spacing between account info and content
     int contentPadding = 8;
 
     // calc total height
-    height = dateHeight + contentRect.bottom + contentPadding;
+    height = displayNameHeight + handleHeight + dateHeight + contentRect.bottom + contentPadding;
     
     // resize ourself
     SetWindowPos(windowHandle, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
 
     // reposition children
-    SetWindowPos(dateControl, nullptr, 0, 0, width, dateHeight, SWP_NOZORDER);
-    SetWindowPos(contentControl, nullptr, 0, dateHeight + contentPadding, width, contentRect.bottom, SWP_NOZORDER);
+    int y = 0;
+    SetWindowPos(displayNameControl, nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    y += displayNameHeight;
+    SetWindowPos(handleControl     , nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    y += handleHeight;
+    SetWindowPos(dateControl       , nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    y += dateHeight + contentPadding;
+    SetWindowPos(contentControl    , nullptr, 0, y, width, contentRect.bottom, SWP_NOZORDER);
 
     // force redraw
     InvalidateRect(windowHandle, nullptr, TRUE);
@@ -135,4 +150,17 @@ void StatusControl::convertStatusContent()
 
     // remove the null
     contentText.pop_back();
+}
+
+void StatusControl::getAccountInfo()
+{
+    auto account = api.getAccount(status.accountId);
+    if(!account)
+    {
+        accountHandle = accountDisplayName = "unknown";
+        return;
+    }
+
+    accountHandle = "@" + account->acct;
+    accountDisplayName = account->displayName;
 }

@@ -16,6 +16,7 @@ private:
     LRESULT wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
     void convertStatusContent();
+    void getAccountInfo();
 
     static constexpr char className[] = "StatusControl";
 
@@ -26,8 +27,12 @@ private:
 
     std::string contentText;
 
+    // minimal user info
+    std::string accountDisplayName;
+    std::string accountHandle;
+
     HWND windowHandle;
-    HWND dateControl = nullptr, contentControl = nullptr;
+    HWND displayNameControl = nullptr, handleControl = nullptr, dateControl = nullptr, contentControl = nullptr;
 
     int height = 0;
 };
