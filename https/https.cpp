@@ -284,6 +284,8 @@ bool HTTPSClient::get(const char *path, const char *headers)
     mbedtls_ssl_close_notify(&ssl);
     mbedtls_net_close(&net);
 
+    mbedtls_ssl_session_reset(&ssl);
+
     return ret == 0 || ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
 }
 
