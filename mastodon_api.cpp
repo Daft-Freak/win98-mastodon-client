@@ -39,6 +39,73 @@ void MastodonAPI::setToken(std::string_view token)
     this->token = token;
 }
 
+std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
+{
+    // TODO: statuses include the account object and we should really be storing that instead of makeing a second request...
+    auto path = std::string("/api/v1/accounts/").append(id);
+
+    auto json = jsonGet(path.c_str());
+
+    if(getStatusCode() != 200 || json.is_discarded())
+        return {};
+
+    Account ret = {};
+
+    ret.id = json["id"].get<std::string>();
+    ret.username = json["username"].get<std::string>();
+    ret.acct = json["acct"].get<std::string>();
+
+    ret.uri = json["uri"].get<std::string>();
+    ret.displayName = json["display_name"].get<std::string>();
+    ret.note = json["note"].get<std::string>();
+
+    ret.avatar = json["avatar"].get<std::string>();
+    ret.avatarStatic = json["avatar_static"].get<std::string>();
+    ret.header = json["header"].get<std::string>();
+    ret.headerStatic = json["header_static"].get<std::string>();
+
+    if(json["locked"].get<bool>())
+        ret.flags |= Account_Locked;
+
+    if(json["bot"].get<bool>())
+        ret.flags |= Account_Bot;
+
+    if(json["group"].get<bool>())
+        ret.flags |= Account_Group;
+
+    if(json["discoverable"].is_boolean() && json["discoverable"].get<bool>())
+        ret.flags |= Account_Discoverable;
+
+    if(json["indexable"].get<bool>())
+        ret.flags |= Account_Indexable;
+
+    if(json["noindex"].is_boolean() && json["noindex"].get<bool>())
+        ret.flags |= Account_NoIndex;
+
+    if(json["moved"].is_boolean() && json["moved"].get<bool>())
+        ret.flags |= Account_Moved;
+
+    if(json["memorial"].is_boolean() && json["memorial"].get<bool>())
+        ret.flags |= Account_Memorial;
+
+    if(json["suspended"].is_boolean() && json["suspended"].get<bool>())
+        ret.flags |= Account_Suspended;
+
+    if(json["limited"].is_boolean() && json["limited"].get<bool>())
+        ret.flags |= Account_Limited;
+
+    ret.createdAt.parse(json["created_at"].get<std::string>());
+
+    ret.statusesCount = json["statuses_count"].get<int>();
+    ret.followersCount = json["followers_count"].get<int>();
+    ret.followingCount = json["following_count"].get<int>();
+
+    if(json["hide_collections"].is_boolean() && json["hide_collections"].get<bool>())
+        ret.flags |= Account_HideCollections;
+
+    return ret;
+}
+
 std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
 {
     auto path = std::string("/api/v1/statuses/").append(id);

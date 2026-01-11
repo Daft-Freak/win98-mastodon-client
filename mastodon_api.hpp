@@ -20,6 +20,21 @@ public:
         Direct,
     };
 
+    enum AccountFlags
+    {
+        Account_Locked          = 1 << 0,
+        Account_Bot             = 1 << 1,
+        Account_Group           = 1 << 2,
+        Account_Discoverable    = 1 << 3,
+        Account_Indexable       = 1 << 4,
+        Account_NoIndex         = 1 << 5,
+        Account_Moved           = 1 << 6,
+        Account_Memorial        = 1 << 7,
+        Account_Suspended       = 1 << 8,
+        Account_Limited         = 1 << 9,
+        Account_HideCollections = 1 << 10,
+    };
+
     enum StatusFlags
     {
         Status_Sensitive  = 1 << 0,
@@ -30,6 +45,30 @@ public:
         Status_Muted      = 1 << 3,
         Status_Bookmarked = 1 << 4,
         Status_Pinned     = 1 << 5,
+    };
+
+    struct Account
+    {
+        std::string id;
+        std::string username;
+        std::string acct;
+        //std::string url;
+        std::string uri;
+        std::string displayName;
+        std::string note;
+        std::string avatar;
+        std::string avatarStatic;
+        std::string header;
+        std::string headerStatic;
+        // fields
+        // emojis
+        Timestamp createdAt;
+        // lastStatusAt (nullable)
+        int statusesCount;
+        int followersCount;
+        int followingCount;
+        // roles
+        int flags;
     };
 
     struct Status
@@ -73,6 +112,7 @@ public:
     void setToken(std::string_view token);
 
     // api methods
+    std::optional<Account> getAccount(std::string_view id);
     std::optional<Status> getStatus(std::string_view id);
 
     // should be more of an internal helper...
