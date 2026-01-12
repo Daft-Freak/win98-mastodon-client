@@ -59,7 +59,7 @@ StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status
 
 void StatusControl::setWidth(int width)
 {
-    auto measureText = [&width](HWND window)
+    auto measureText = [](HWND window, int width)
     {
         // get window text
         std::string text;
@@ -78,30 +78,33 @@ void StatusControl::setWidth(int width)
     };
 
     // measure size of text
-    auto displayNameHeight = measureText(displayNameControl).bottom;
-    auto handleHeight = measureText(handleControl).bottom;
-    auto dateHeight = measureText(dateControl).bottom;
+    int margin = 8;
+    int contentWidth = width - margin * 2;
 
-    auto contentRect = measureText(contentControl);
+    auto displayNameHeight = measureText(displayNameControl, contentWidth).bottom;
+    auto handleHeight = measureText(handleControl, contentWidth).bottom;
+    auto dateHeight = measureText(dateControl, contentWidth).bottom;
+
+    auto contentRect = measureText(contentControl, contentWidth);
 
     // spacing between account info and content
     int contentPadding = 8;
 
     // calc total height
-    height = displayNameHeight + handleHeight + dateHeight + contentRect.bottom + contentPadding;
+    height = displayNameHeight + handleHeight + dateHeight + contentRect.bottom + contentPadding + margin;
     
     // resize ourself
     SetWindowPos(windowHandle, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
 
     // reposition children
-    int y = 0;
-    SetWindowPos(displayNameControl, nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    int y = margin;
+    SetWindowPos(displayNameControl, nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
     y += displayNameHeight;
-    SetWindowPos(handleControl     , nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    SetWindowPos(handleControl     , nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
     y += handleHeight;
-    SetWindowPos(dateControl       , nullptr, 0, y, width, dateHeight, SWP_NOZORDER);
+    SetWindowPos(dateControl       , nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
     y += dateHeight + contentPadding;
-    SetWindowPos(contentControl    , nullptr, 0, y, width, contentRect.bottom, SWP_NOZORDER);
+    SetWindowPos(contentControl    , nullptr, margin, y, contentWidth, contentRect.bottom, SWP_NOZORDER);
 
     // force redraw
     InvalidateRect(windowHandle, nullptr, TRUE);
