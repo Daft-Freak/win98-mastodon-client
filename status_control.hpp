@@ -8,6 +8,7 @@ class StatusControl final
 {
 public:
     StatusControl(MastodonAPI &api, const MastodonAPI::Status &status, HWND parent, int x, int y, int width);
+    ~StatusControl();
 
     void setWidth(int width);
 

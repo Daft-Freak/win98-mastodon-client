@@ -64,6 +64,26 @@ StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status
     setWidth(width);
 }
 
+StatusControl::~StatusControl()
+{
+    if(image)
+        image->Release();
+
+    if(avatarBitmap)
+        DeleteObject(avatarBitmap);
+
+    if(windowHandle)
+    {
+        DestroyWindow(displayNameControl);
+        DestroyWindow(handleControl);
+        DestroyWindow(dateControl);
+        DestroyWindow(contentControl);
+        DestroyWindow(avatarControl);
+
+        DestroyWindow(windowHandle);
+    }
+}
+
 void StatusControl::setWidth(int width)
 {
     auto measureText = [](HWND window, int width)
