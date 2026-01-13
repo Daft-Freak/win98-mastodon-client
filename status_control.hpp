@@ -1,5 +1,7 @@
 #pragma once
 
+#include <olectl.h> // IPicture
+
 #include "mastodon_api.hpp"
 
 class StatusControl final
@@ -17,6 +19,7 @@ private:
 
     void convertStatusContent();
     void getAccountInfo();
+    void loadMediaImage();
 
     static constexpr char className[] = "StatusControl";
 
@@ -24,6 +27,11 @@ private:
 
     MastodonAPI &api;
     MastodonAPI::Status status;
+
+    // first image attachment for now
+    IPicture *image = nullptr;
+    int imageX = 0, imageY = 0;
+    int imageWidth = 0, imageHeight = 0; // displayed size
 
     std::string contentText;
 

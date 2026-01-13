@@ -50,6 +50,7 @@ StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status
     auto dateTime = status.createdAt.formatDate() + " " + status.createdAt.formatTime();
     convertStatusContent();
     getAccountInfo();
+    loadMediaImage();
 
     displayNameControl = CreateWindow("STATIC", accountDisplayName.c_str(), WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DISPLAY_NAME_STATIC, instHandle, nullptr);
     handleControl      = CreateWindow("STATIC", accountHandle.c_str()     , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_HANDLE_STATIC      , instHandle, nullptr);
@@ -83,7 +84,6 @@ void StatusControl::setWidth(int width)
         return r;
     };
 
-    // measure size of text
     int margin = 8;
     int avatarSize = 40;
     int avatarPadding = 8;
@@ -91,6 +91,40 @@ void StatusControl::setWidth(int width)
     int contentWidth = width - margin * 2;
     int nameWidth = contentWidth - (avatarSize + avatarPadding);
 
+    // update image size if needed
+    if(image)
+    {
+        const int maxHeight = 300; // this is half of my display...
+
+        // get values for unit conversion
+        auto dc = GetDC(windowHandle);
+        auto logPixelsX = GetDeviceCaps(dc, LOGPIXELSX);
+        auto logPixelsY = GetDeviceCaps(dc, LOGPIXELSY);
+        ReleaseDC(windowHandle, dc);
+
+        // get image size in pixels
+        OLE_XSIZE_HIMETRIC w, h;
+        image->get_Width(&w);
+        image->get_Height(&h);
+        imageWidth = MulDiv(w, logPixelsX, 2540);
+        imageHeight = MulDiv(h, logPixelsY, 2540);
+
+        // clamp to post width
+        if(imageWidth > contentWidth)
+        {
+            imageHeight = contentWidth * imageHeight / imageWidth;
+            imageWidth = contentWidth;
+        }
+
+        // limit height
+        if(imageHeight > maxHeight)
+        {
+            imageWidth = maxHeight * imageWidth / imageHeight;
+            imageHeight = maxHeight;
+        }
+    }
+
+    // measure size of text
     auto displayNameHeight = measureText(displayNameControl, nameWidth).bottom;
     auto handleHeight = measureText(handleControl, nameWidth).bottom;
     auto dateHeight = measureText(dateControl, nameWidth).bottom;
@@ -103,6 +137,10 @@ void StatusControl::setWidth(int width)
     // calc total height
     height = displayNameHeight + handleHeight + dateHeight + contentRect.bottom + contentPadding + margin;
     
+    // only add the bottom margin if there's an image (content ends up with an empty line at the bottom)
+    if(image)
+        height += imageHeight + margin;
+
     // resize ourself
     SetWindowPos(windowHandle, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
 
@@ -117,6 +155,10 @@ void StatusControl::setWidth(int width)
     SetWindowPos(dateControl       , nullptr, nameX , y, nameWidth   , dateHeight, SWP_NOZORDER);
     y += dateHeight + contentPadding;
     SetWindowPos(contentControl    , nullptr, margin, y, contentWidth, contentRect.bottom, SWP_NOZORDER);
+
+    // save image pos for paint
+    imageX = margin + (contentWidth - imageWidth) / 2;
+    imageY = y + contentRect.bottom;
 
     // force redraw
     InvalidateRect(windowHandle, nullptr, TRUE);
@@ -146,6 +188,23 @@ LRESULT StatusControl::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 {
     switch(msg)
     {
+        case WM_PAINT:
+        {
+            PAINTSTRUCT ps;
+            auto dc = BeginPaint(hwnd, &ps);
+
+            // render image
+            if(image)
+            {
+                OLE_XSIZE_HIMETRIC srcW, srcH;
+                image->get_Width(&srcW);
+                image->get_Height(&srcH);
+                // need to flip vertically
+                image->Render(dc, imageX, imageY, imageWidth, imageHeight, 0, srcH, srcW, -srcH, nullptr);
+            }
+
+            EndPaint(hwnd, &ps);
+        }
         default:
             return DefWindowProc(hwnd, msg, wParam, lParam);
     }
@@ -181,4 +240,16 @@ void StatusControl::getAccountInfo()
     accountHandle = "@" + account->acct;
     accountDisplayName = account->displayName;
     avatarBitmap = loader.loadScaledBitmap(account->avatarStatic, 40, 40);
+}
+
+void StatusControl::loadMediaImage()
+{
+    ImageLoader loader;
+
+    if(!status.mediaAttachments.empty() && status.mediaAttachments.front().type == MastodonAPI::MediaAttachmentType::Image)
+    {
+        auto &firstImage = status.mediaAttachments.front();
+
+        image = loader.load(firstImage.previewUrl);
+    }
 }
