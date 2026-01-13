@@ -20,6 +20,8 @@ public:
 private:
     void loadConfig();
 
+    void updateScrollPos(int newPos);
+
     static constexpr char className[] = "MainWindow";
 
     HWND windowHandle = nullptr;
@@ -27,4 +29,6 @@ private:
     MastodonAPI api;
 
     StatusControl *statusControl = nullptr;
+
+    int scrollLineSize = 0;
 };

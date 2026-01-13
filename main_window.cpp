@@ -31,7 +31,7 @@ void MainWindow::create()
     }
 
     // create window
-    windowHandle = CreateWindowEx(0, className, "Window", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 400, 300, nullptr, nullptr, instHandle, nullptr);
+    windowHandle = CreateWindowEx(0, className, "Window", WS_OVERLAPPEDWINDOW | WS_VSCROLL, CW_USEDEFAULT, CW_USEDEFAULT, 400, 300, nullptr, nullptr, instHandle, nullptr);
 
     if(!windowHandle)
     {
@@ -39,6 +39,15 @@ void MainWindow::create()
         ExitProcess(1);
     }
 
+    // calc scroll line size from font
+    TEXTMETRIC metric;
+    auto dc = GetDC(windowHandle);
+    GetTextMetrics(dc, &metric);
+    ReleaseDC(windowHandle, dc);
+
+    scrollLineSize = metric.tmHeight + metric.tmExternalLeading;
+
+    // read config file
     loadConfig();
 
     // attempt to display a status
@@ -87,11 +96,79 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             PostQuitMessage(0);
             break;
 
+        case WM_MOUSEWHEEL:
+        {
+            auto delta = GET_WHEEL_DELTA_WPARAM(wParam);
+
+            SCROLLINFO si;
+            si.cbSize = sizeof(si);
+            si.fMask = SIF_POS;
+            GetScrollInfo(hwnd, SB_VERT, &si);
+
+            si.nPos -= delta * scrollLineSize / WHEEL_DELTA;
+            updateScrollPos(si.nPos);
+            break;
+        }
+
         case WM_SIZE:
         {
             UINT width = LOWORD(lParam);
+            UINT height = HIWORD(lParam);
             if(statusControl)
+            {
                 statusControl->setWidth(width);
+
+                SCROLLINFO si;
+                si.cbSize = sizeof(si);
+                si.fMask = SIF_PAGE | SIF_RANGE;
+                si.nPage = height;
+                si.nMin = 0;
+                si.nMax = statusControl->getHeight();
+                
+                SetScrollInfo(hwnd, SB_VERT, &si, TRUE);
+            }
+            break;
+        }
+
+        case WM_VSCROLL:
+        {
+            // get all scroll info
+            SCROLLINFO si;
+            si.cbSize = sizeof(si);
+            si.fMask = SIF_ALL;
+            GetScrollInfo(hwnd, SB_VERT, &si);
+
+            int origPos = si.nPos;
+
+            // scroll requests...
+            switch(LOWORD(wParam))
+            {
+                // lines
+                case SB_LINEUP:
+                    si.nPos -= scrollLineSize;
+                    break;
+
+                case SB_LINEDOWN:
+                    si.nPos += scrollLineSize;
+                    break;
+
+                // pages
+                case SB_PAGEUP:
+                    si.nPos -= si.nPage;
+                    break;
+
+                case SB_PAGEDOWN:
+                    si.nPos += si.nPage;
+                    break;
+
+                // thumb
+                case SB_THUMBTRACK:
+                    si.nPos = si.nTrackPos;
+                    break;
+            }
+
+            // update pos
+            updateScrollPos(si.nPos);
 
             break;
         }
@@ -122,4 +199,29 @@ void MainWindow::loadConfig()
 
     if(GetPrivateProfileString("config", "token", "", buf, sizeof(buf), path.c_str()) > 0)
         api.setToken(buf);
+}
+
+void MainWindow::updateScrollPos(int newPos)
+{
+    SCROLLINFO si;
+    si.cbSize = sizeof(si);
+    si.fMask = SIF_POS;
+
+    // get current pos
+    GetScrollInfo(windowHandle, SB_VERT, &si);
+
+    int origPos = si.nPos;
+
+    // set new pos, then read back
+    si.nPos = newPos;
+
+    SetScrollInfo(windowHandle, SB_VERT, &si, TRUE);
+    GetScrollInfo(windowHandle, SB_VERT, &si);
+
+    // do scroll if pos changed
+    if(si.nPos != origPos)
+    {
+        ScrollWindow(windowHandle, 0, origPos - si.nPos, nullptr, nullptr);
+        UpdateWindow(windowHandle);
+    }
 }
