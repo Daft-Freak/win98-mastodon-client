@@ -30,9 +30,11 @@ private:
     // minimal user info
     std::string accountDisplayName;
     std::string accountHandle;
+    HBITMAP avatarBitmap = nullptr;
 
     HWND windowHandle;
-    HWND displayNameControl = nullptr, handleControl = nullptr, dateControl = nullptr, contentControl = nullptr;
+    HWND displayNameControl = nullptr, handleControl = nullptr, dateControl = nullptr,
+         contentControl = nullptr, avatarControl = nullptr;
 
     int height = 0;
 };

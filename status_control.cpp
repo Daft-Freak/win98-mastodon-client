@@ -2,11 +2,14 @@
 
 #include "app.hpp"
 #include "html_parser.hpp"
+#include "image_loader.hpp"
+
 
 #define IDC_DISPLAY_NAME_STATIC 101
 #define IDC_HANDLE_STATIC       102
 #define IDC_DATE_STATIC         103
 #define IDC_CONTENT_STATIC      104
+#define IDC_AVATAR_STATIC       105
 
 bool StatusControl::classRegistered = false;
 
@@ -52,7 +55,10 @@ StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status
     handleControl      = CreateWindow("STATIC", accountHandle.c_str()     , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_HANDLE_STATIC      , instHandle, nullptr);
     dateControl        = CreateWindow("STATIC", dateTime.c_str()          , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DATE_STATIC        , instHandle, nullptr);
     contentControl     = CreateWindow("STATIC", contentText.c_str()       , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_CONTENT_STATIC     , instHandle, nullptr);
-    
+
+    avatarControl      = CreateWindow("STATIC", "avatar", WS_CHILD | WS_VISIBLE | SS_BITMAP, 0, 0, 40, 40, windowHandle, (HMENU)IDC_AVATAR_STATIC, instHandle, nullptr);
+    SendDlgItemMessage(windowHandle, IDC_AVATAR_STATIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)avatarBitmap);
+
     // set width to calculate layout
     setWidth(width);
 }
@@ -79,11 +85,15 @@ void StatusControl::setWidth(int width)
 
     // measure size of text
     int margin = 8;
-    int contentWidth = width - margin * 2;
+    int avatarSize = 40;
+    int avatarPadding = 8;
 
-    auto displayNameHeight = measureText(displayNameControl, contentWidth).bottom;
-    auto handleHeight = measureText(handleControl, contentWidth).bottom;
-    auto dateHeight = measureText(dateControl, contentWidth).bottom;
+    int contentWidth = width - margin * 2;
+    int nameWidth = contentWidth - (avatarSize + avatarPadding);
+
+    auto displayNameHeight = measureText(displayNameControl, nameWidth).bottom;
+    auto handleHeight = measureText(handleControl, nameWidth).bottom;
+    auto dateHeight = measureText(dateControl, nameWidth).bottom;
 
     auto contentRect = measureText(contentControl, contentWidth);
 
@@ -97,12 +107,14 @@ void StatusControl::setWidth(int width)
     SetWindowPos(windowHandle, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
 
     // reposition children
+    int nameX = margin + avatarSize + avatarPadding;
     int y = margin;
-    SetWindowPos(displayNameControl, nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
+    SetWindowPos(avatarControl     , nullptr, margin, y, 0           , 0         , SWP_NOZORDER | SWP_NOSIZE);
+    SetWindowPos(displayNameControl, nullptr, nameX , y, nameWidth   , dateHeight, SWP_NOZORDER);
     y += displayNameHeight;
-    SetWindowPos(handleControl     , nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
+    SetWindowPos(handleControl     , nullptr, nameX , y, nameWidth   , dateHeight, SWP_NOZORDER);
     y += handleHeight;
-    SetWindowPos(dateControl       , nullptr, margin, y, contentWidth, dateHeight, SWP_NOZORDER);
+    SetWindowPos(dateControl       , nullptr, nameX , y, nameWidth   , dateHeight, SWP_NOZORDER);
     y += dateHeight + contentPadding;
     SetWindowPos(contentControl    , nullptr, margin, y, contentWidth, contentRect.bottom, SWP_NOZORDER);
 
@@ -164,6 +176,9 @@ void StatusControl::getAccountInfo()
         return;
     }
 
+    ImageLoader loader;
+
     accountHandle = "@" + account->acct;
     accountDisplayName = account->displayName;
+    avatarBitmap = loader.loadScaledBitmap(account->avatarStatic, 40, 40);
 }
