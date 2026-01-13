@@ -73,25 +73,25 @@ std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
     if(json["group"].get<bool>())
         ret.flags |= Account_Group;
 
-    if(json["discoverable"].is_boolean() && json["discoverable"].get<bool>())
+    if(json.value("discoverable", false))
         ret.flags |= Account_Discoverable;
 
     if(json["indexable"].get<bool>())
         ret.flags |= Account_Indexable;
 
-    if(json["noindex"].is_boolean() && json["noindex"].get<bool>())
+    if(json.value("noindex", false))
         ret.flags |= Account_NoIndex;
 
-    if(json["moved"].is_boolean() && json["moved"].get<bool>())
+    if(json.value("moved", false))
         ret.flags |= Account_Moved;
 
-    if(json["memorial"].is_boolean() && json["memorial"].get<bool>())
+    if(json.value("memorial", false))
         ret.flags |= Account_Memorial;
 
-    if(json["suspended"].is_boolean() && json["suspended"].get<bool>())
+    if(json.value("suspended", false))
         ret.flags |= Account_Suspended;
 
-    if(json["limited"].is_boolean() && json["limited"].get<bool>())
+    if(json.value("limited", false))
         ret.flags |= Account_Limited;
 
     ret.createdAt.parse(json["created_at"].get<std::string>());
@@ -100,7 +100,7 @@ std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
     ret.followersCount = json["followers_count"].get<int>();
     ret.followingCount = json["following_count"].get<int>();
 
-    if(json["hide_collections"].is_boolean() && json["hide_collections"].get<bool>())
+    if(json.value("hide_collections", false))
         ret.flags |= Account_HideCollections;
 
     return ret;
@@ -149,16 +149,16 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
     ret.quotesCount = json["quotes_count"].get<int>();
     ret.repliesCount = json["replies_count"].get<int>();
 
-    if(json["favourited"].is_boolean() && json["favourited"].get<bool>())
+    if(json.value("favourited", false))
         ret.flags |= Status_Favourited;
 
-    if(json["reblogged"].is_boolean() && json["reblogged"].get<bool>())
+    if(json.value("reblogged", false))
         ret.flags |= Status_Reblogged;
 
-    if(json["muted"].is_boolean() && json["muted"].get<bool>())
+    if(json.value("muted", false))
         ret.flags |= Status_Muted;
 
-    if(json["bookmarked"].is_boolean() && json["bookmarked"].get<bool>())
+    if(json.value("bookmarked", false))
         ret.flags |= Status_Bookmarked;
 
     return ret;
