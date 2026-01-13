@@ -144,6 +144,50 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
 
     ret.spoilerText = json["spoiler_text"];
 
+    // attachments
+    auto attachments = json["media_attachments"];
+    ret.mediaAttachments.reserve(attachments.size());
+    for(auto &jsonAttachment : attachments)
+    {
+        MediaAttachment attachment;
+        attachment.id = jsonAttachment["id"].get<std::string>();
+
+        auto typeStr = jsonAttachment["type"].get<std::string>();
+        attachment.type = MediaAttachmentType::Unknown;
+
+        if(typeStr == "image")
+            attachment.type = MediaAttachmentType::Image;
+        else if(typeStr == "gifv")
+            attachment.type = MediaAttachmentType::GIFV;
+        else if(typeStr == "video")
+            attachment.type = MediaAttachmentType::Video;
+        else if(typeStr == "audio")
+            attachment.type = MediaAttachmentType::Audio;
+
+        // these are all nullable
+        auto it = jsonAttachment.find("url");
+        if(it != jsonAttachment.end() && it->is_string())
+            attachment.url = it->get<std::string>();
+
+        it = jsonAttachment.find("preview_url");
+        if(it != jsonAttachment.end() && it->is_string())
+            attachment.previewUrl = it->get<std::string>();
+
+        it = jsonAttachment.find("remote_url");
+        if(it != jsonAttachment.end() && it->is_string())
+            attachment.remoteUrl = it->get<std::string>();
+
+        it = jsonAttachment.find("description");
+        if(it != jsonAttachment.end() && it->is_string())
+            attachment.description = it->get<std::string>();
+
+        it = jsonAttachment.find("blurhash");
+        if(it != jsonAttachment.end() && it->is_string())
+            attachment.blurhash = it->get<std::string>();
+
+        ret.mediaAttachments.emplace_back(attachment);
+    }
+
     ret.reblogsCount = json["reblogs_count"].get<int>();
     ret.favouritesCount = json["favourites_count"].get<int>();
     ret.quotesCount = json["quotes_count"].get<int>();

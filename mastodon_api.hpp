@@ -12,6 +12,15 @@
 class MastodonAPI final
 {
 public:
+    enum class MediaAttachmentType
+    {
+        Unknown,
+        Image,
+        GIFV,
+        Video,
+        Audio,
+    };
+
     enum class StatusVisibility
     {
         Public,
@@ -71,6 +80,18 @@ public:
         int flags;
     };
 
+    struct MediaAttachment
+    {
+        std::string id;
+        MediaAttachmentType type;
+        std::string url;
+        std::string previewUrl;
+        std::string remoteUrl;
+        // meta
+        std::string description;
+        std::string blurhash;
+    };
+
     struct Status
     {
         std::string id;
@@ -80,7 +101,7 @@ public:
         std::string content;
         StatusVisibility visibility;
         std::string spoilerText;
-        // mediaAttachments
+        std::vector<MediaAttachment> mediaAttachments;
         // application (optional)
         // mentions
         // tags
