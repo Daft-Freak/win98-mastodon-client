@@ -69,6 +69,8 @@ IPicture *ImageLoader::load(std::string_view url)
     IPicture *ret;
     auto res = OleLoadPicture(stream, size.LowPart, FALSE, IID_IPicture, (LPVOID *)&ret);
 
+    stream->Release();
+
     if(!SUCCEEDED(res))
         return nullptr;
 
