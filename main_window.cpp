@@ -57,13 +57,15 @@ void MainWindow::create()
     {
         RECT r;
         GetClientRect(windowHandle, &r);
-        statusControl = new StatusControl(api, *status, windowHandle, r.left, r.top, r.right - r.left);
+        auto statusControl = new StatusControl(api, *status, windowHandle, r.left, r.top, r.right - r.left);
+        statusControls.push_back(statusControl);
     }
 }
 
 MainWindow::~MainWindow()
 {
-    delete statusControl;
+    for(auto &control : statusControls)
+        delete control;
 
     UnregisterClass(className, App::get()->getInstanceHandle());
 }
@@ -114,19 +116,26 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {
             UINT width = LOWORD(lParam);
             UINT height = HIWORD(lParam);
-            if(statusControl)
+            unsigned totalStatusHeight = 0;
+            
+            // resize and position all statuses
+            // also calculate total height while doing this
+            for(auto &control : statusControls)
             {
-                statusControl->setWidth(width);
-
-                SCROLLINFO si;
-                si.cbSize = sizeof(si);
-                si.fMask = SIF_PAGE | SIF_RANGE;
-                si.nPage = height;
-                si.nMin = 0;
-                si.nMax = statusControl->getHeight();
-                
-                SetScrollInfo(hwnd, SB_VERT, &si, TRUE);
+                control->setPosition(0, totalStatusHeight);
+                control->setWidth(width);
+                totalStatusHeight += control->getHeight();
             }
+
+            SCROLLINFO si;
+            si.cbSize = sizeof(si);
+            si.fMask = SIF_PAGE | SIF_RANGE;
+            si.nPage = height;
+            si.nMin = 0;
+            si.nMax = totalStatusHeight;
+            
+            SetScrollInfo(hwnd, SB_VERT, &si, TRUE);
+
             break;
         }
 

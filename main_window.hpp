@@ -28,7 +28,7 @@ private:
 
     MastodonAPI api;
 
-    StatusControl *statusControl = nullptr;
+    std::vector<StatusControl *> statusControls;
 
     int scrollLineSize = 0;
 };
