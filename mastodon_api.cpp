@@ -49,6 +49,16 @@ std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
     if(getStatusCode() != 200 || json.is_discarded())
         return {};
 
+    // helper for nullable booleans
+    auto nullabool = [&json](const char *key)
+    {
+        auto it = json.find(key);
+        if(it != json.end() && it->is_boolean())
+            return it->get<bool>();
+
+        return false;
+    };
+
     Account ret = {};
 
     ret.id = json["id"].get<std::string>();
@@ -73,16 +83,16 @@ std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
     if(json["group"].get<bool>())
         ret.flags |= Account_Group;
 
-    if(json.value("discoverable", false))
+    if(nullabool("discoverable"))
         ret.flags |= Account_Discoverable;
 
     if(json["indexable"].get<bool>())
         ret.flags |= Account_Indexable;
 
-    if(json.value("noindex", false))
+    if(nullabool("noindex"))
         ret.flags |= Account_NoIndex;
 
-    if(json.value("moved", false))
+    if(nullabool("moved"))
         ret.flags |= Account_Moved;
 
     if(json.value("memorial", false))
@@ -100,7 +110,7 @@ std::optional<MastodonAPI::Account> MastodonAPI::getAccount(std::string_view id)
     ret.followersCount = json["followers_count"].get<int>();
     ret.followingCount = json["following_count"].get<int>();
 
-    if(json.value("hide_collections", false))
+    if(nullabool("hide_collections"))
         ret.flags |= Account_HideCollections;
 
     return ret;
