@@ -18,6 +18,7 @@ ExternalProject_add(mbedtls-build
     BUILD_BYPRODUCTS
         ${MBEDTLS_DIR}/lib/libtfpsacrypto.a
         ${MBEDTLS_DIR}/lib/libmbedcrypto.a
+        ${MBEDTLS_DIR}/lib/libmbedtls.a
         ${MBEDTLS_DIR}/lib/libmbedx509.a
 )
 
