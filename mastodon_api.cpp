@@ -115,6 +115,65 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
     if(getStatusCode() != 200 || json.is_discarded())
         return {};
 
+    return parseStatus(json);
+}
+
+json MastodonAPI::jsonGet(const char *path)
+{
+    // prepare auth header
+    char headers[512];
+    if(token.empty())
+        headers[0] = 0;
+    else
+        snprintf(headers, sizeof(headers), "Authorization: Bearer %s\r\n", token.c_str());
+
+    // make request
+    if(!HTTPSClient_get(client, path, headers))
+        return json::value_t::discarded;
+
+    // store status for later
+    status = HTTPSClient_getStatus(client);
+
+    // parse json
+    auto ret = json::parse(responseData, nullptr, false);
+
+    // clear buffer now that we've parsed it
+    responseData = {};
+
+    return ret;
+}
+
+// forward to class
+void MastodonAPI::staticHeaderCallback(HTTPSClient *, const char *key, const char *value, void *userData)
+{
+    reinterpret_cast<MastodonAPI *>(userData)->headerCallback(key, value);
+}
+
+void MastodonAPI::staticDataCallback(HTTPSClient *, const char *data, size_t len, void *userData)
+{
+    reinterpret_cast<MastodonAPI *>(userData)->dataCallback(data, len);
+}
+
+void MastodonAPI::headerCallback(const char *key, const char *value)
+{
+    if(std::string_view(key) == "content-length")
+    {
+        // pre-allocate buffer if we know the size
+        int length = std::atoi(value);
+        responseData.reserve(length);
+    }
+}
+
+void MastodonAPI::dataCallback(const char *data, size_t len)
+{
+    // copy data to buffer
+    auto off = responseData.size();
+    responseData.resize(responseData.size() + len);
+    memcpy(responseData.data() + off, data, len);
+}
+
+MastodonAPI::Status MastodonAPI::parseStatus(json &json)
+{
     Status ret = {};
 
     ret.id = json["id"].get<std::string>();
@@ -206,58 +265,4 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
         ret.flags |= Status_Bookmarked;
 
     return ret;
-}
-
-json MastodonAPI::jsonGet(const char *path)
-{
-    // prepare auth header
-    char headers[512];
-    if(token.empty())
-        headers[0] = 0;
-    else
-        snprintf(headers, sizeof(headers), "Authorization: Bearer %s\r\n", token.c_str());
-
-    // make request
-    if(!HTTPSClient_get(client, path, headers))
-        return json::value_t::discarded;
-
-    // store status for later
-    status = HTTPSClient_getStatus(client);
-
-    // parse json
-    auto ret = json::parse(responseData, nullptr, false);
-
-    // clear buffer now that we've parsed it
-    responseData = {};
-
-    return ret;
-}
-
-// forward to class
-void MastodonAPI::staticHeaderCallback(HTTPSClient *, const char *key, const char *value, void *userData)
-{
-    reinterpret_cast<MastodonAPI *>(userData)->headerCallback(key, value);
-}
-
-void MastodonAPI::staticDataCallback(HTTPSClient *, const char *data, size_t len, void *userData)
-{
-    reinterpret_cast<MastodonAPI *>(userData)->dataCallback(data, len);
-}
-
-void MastodonAPI::headerCallback(const char *key, const char *value)
-{
-    if(std::string_view(key) == "content-length")
-    {
-        // pre-allocate buffer if we know the size
-        int length = std::atoi(value);
-        responseData.reserve(length);
-    }
-}
-
-void MastodonAPI::dataCallback(const char *data, size_t len)
-{
-    // copy data to buffer
-    auto off = responseData.size();
-    responseData.resize(responseData.size() + len);
-    memcpy(responseData.data() + off, data, len);
 }

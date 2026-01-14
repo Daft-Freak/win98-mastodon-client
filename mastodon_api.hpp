@@ -148,6 +148,8 @@ private:
     void headerCallback(const char *key, const char *value);
     void dataCallback(const char *data, size_t len);
 
+    Status parseStatus(nlohmann::json &json);
+
     HTTPSClient *client = nullptr;
     std::string token;
 
