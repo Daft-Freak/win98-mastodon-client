@@ -1,13 +1,12 @@
 #pragma once
 
-#include <olectl.h> // IPicture
-
+#include "image_loader.hpp"
 #include "mastodon_api.hpp"
 
 class StatusControl final
 {
 public:
-    StatusControl(MastodonAPI &api, const MastodonAPI::Status &status, HWND parent, int x, int y, int width);
+    StatusControl(MastodonAPI &api, ImageLoader &imageLoader, const MastodonAPI::Status &status, HWND parent, int x, int y, int width);
     ~StatusControl();
 
     void setWidth(int width);
@@ -28,6 +27,8 @@ private:
     static bool classRegistered;
 
     MastodonAPI &api;
+    ImageLoader &imageLoader;
+
     MastodonAPI::Status status;
 
     // first image attachment for now

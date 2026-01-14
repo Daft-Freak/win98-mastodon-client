@@ -57,7 +57,7 @@ void MainWindow::create()
     {
         RECT r;
         GetClientRect(windowHandle, &r);
-        auto statusControl = new StatusControl(api, *status, windowHandle, r.left, r.top, r.right - r.left);
+        auto statusControl = new StatusControl(api, imageLoader, *status, windowHandle, r.left, r.top, r.right - r.left);
         statusControls.push_back(statusControl);
     }
 }

@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include "image_loader.hpp"
 #include "mastodon_api.hpp"
 
 class StatusControl;
@@ -27,6 +28,7 @@ private:
     HWND windowHandle = nullptr;
 
     MastodonAPI api;
+    ImageLoader imageLoader;
 
     std::vector<StatusControl *> statusControls;
 

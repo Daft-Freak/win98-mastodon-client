@@ -13,7 +13,7 @@
 
 bool StatusControl::classRegistered = false;
 
-StatusControl::StatusControl(MastodonAPI &api, const MastodonAPI::Status &status, HWND parent, int x, int y, int width) : api(api), status(status)
+StatusControl::StatusControl(MastodonAPI &api, ImageLoader &imageLoader, const MastodonAPI::Status &status, HWND parent, int x, int y, int width) : api(api), imageLoader(imageLoader), status(status)
 {
     auto instHandle = App::get()->getInstanceHandle();
     if(!classRegistered)
@@ -260,21 +260,17 @@ void StatusControl::getAccountInfo()
         return;
     }
 
-    ImageLoader loader;
-
     accountHandle = "@" + account->acct;
     accountDisplayName = account->displayName;
-    avatarBitmap = loader.loadScaledBitmap(account->avatarStatic, 40, 40);
+    avatarBitmap = imageLoader.loadScaledBitmap(account->avatarStatic, 40, 40);
 }
 
 void StatusControl::loadMediaImage()
 {
-    ImageLoader loader;
-
     if(!status.mediaAttachments.empty() && status.mediaAttachments.front().type == MastodonAPI::MediaAttachmentType::Image)
     {
         auto &firstImage = status.mediaAttachments.front();
 
-        image = loader.load(firstImage.previewUrl);
+        image = imageLoader.load(firstImage.previewUrl);
     }
 }
