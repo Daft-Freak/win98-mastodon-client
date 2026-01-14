@@ -33,10 +33,7 @@ private:
     static FARPROC GdipDisposeImage;
 
     HTTPSClient *client = nullptr;
-    std::string token;
 
     // request buffer
-    std::vector<char> responseData;
     IStream *stream;
-    int status;
 };
