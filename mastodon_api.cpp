@@ -128,7 +128,7 @@ json MastodonAPI::jsonGet(const char *path)
         snprintf(headers, sizeof(headers), "Authorization: Bearer %s\r\n", token.c_str());
 
     // make request
-    if(!HTTPSClient_get(client, path, headers))
+    if(!client || !HTTPSClient_get(client, path, headers))
         return json::value_t::discarded;
 
     // store status for later
