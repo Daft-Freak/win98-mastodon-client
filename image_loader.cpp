@@ -62,13 +62,18 @@ IPicture *ImageLoader::load(std::string_view url)
         return nullptr;
 
     // open connection
-    if(!HTTPSClient_open(client, hostName, components.nPort))
-        return nullptr;
+    if(lastHost != hostName)
+    {
+        printf("new conn...\n");
+        HTTPSClient_close(client);
+        if(!HTTPSClient_open(client, hostName, components.nPort))
+            return nullptr;
+
+        lastHost = hostName;
+    }
 
     // get file
     bool ok = HTTPSClient_get(client, pathBuf.data(), "");
-
-    HTTPSClient_close(client);
 
     if(!ok || HTTPSClient_getStatus(client) != 200)
         return nullptr;
