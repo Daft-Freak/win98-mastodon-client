@@ -1,7 +1,22 @@
+#include <objidl.h>
+#include <gdiplus.h>
 #include <windows.h>
 #include <wininet.h>
 
 #include "image_loader.hpp"
+
+using namespace Gdiplus;
+
+using GdiplusStartupPtr = GpStatus (WINGDIPAPI *)(ULONG_PTR*, GDIPCONST GdiplusStartupInput*, GdiplusStartupOutput*);
+using GdipCreateBitmapFromStreamPtr = GpStatus (WINGDIPAPI *)(IStream*,GpBitmap**);
+using GdipCreateHBITMAPFromBitmapPtr = GpStatus (WINGDIPAPI *)(GpBitmap*,HBITMAP*,ARGB);
+using GdipDisposeImagePtr = GpStatus (WINGDIPAPI *)(GpImage*);
+
+HMODULE ImageLoader::gdiPlusModule = nullptr;
+FARPROC ImageLoader::GdiplusStartup = nullptr;
+FARPROC ImageLoader::GdipCreateBitmapFromStream = nullptr;
+FARPROC ImageLoader::GdipCreateHBITMAPFromBitmap = nullptr;
+FARPROC ImageLoader::GdipDisposeImage = nullptr;
 
 ImageLoader::~ImageLoader()
 {
@@ -69,6 +84,34 @@ IPicture *ImageLoader::load(std::string_view url)
     IPicture *ret;
     auto res = OleLoadPicture(stream, size.LowPart, FALSE, IID_IPicture, (LPVOID *)&ret);
 
+    if(FAILED(res))
+    {
+        // gdiplus fallback
+        if(initGDIPlus())
+        {
+            // load from stream
+            GpBitmap *gpBitmap;
+            auto status = ((GdipCreateBitmapFromStreamPtr)GdipCreateBitmapFromStream)(stream, &gpBitmap);
+        
+            if(status == GpStatus::Ok)
+            {
+                // convert to HBITMAP
+                HBITMAP bitmap;
+                ((GdipCreateHBITMAPFromBitmapPtr)GdipCreateHBITMAPFromBitmap)(gpBitmap, &bitmap, 0);
+
+                // create IPicture
+                PICTDESC desc;
+                desc.cbSizeofstruct = sizeof(desc);
+                desc.picType = PICTYPE_BITMAP;
+                desc.bmp.hbitmap = bitmap;
+                desc.bmp.hpal = nullptr;
+                res = OleCreatePictureIndirect(&desc, IID_IPicture, TRUE, (LPVOID *)&ret);
+
+                ((GdipDisposeImagePtr)GdipDisposeImage)(gpBitmap);
+            }
+        }
+    }
+
     stream->Release();
 
     if(!SUCCEEDED(res))
@@ -134,6 +177,46 @@ void ImageLoader::staticHeaderCallback(HTTPSClient *, const char *key, const cha
 void ImageLoader::staticDataCallback(HTTPSClient *, const char *data, size_t len, void *userData)
 {
     reinterpret_cast<ImageLoader *>(userData)->dataCallback(data, len);
+}
+
+// load/startup gdiplus if available
+// (not a system component on old enough windows)
+bool ImageLoader::initGDIPlus()
+{
+    // already loaded
+    if(gdiPlusModule)
+        return true;
+
+    // get module
+    gdiPlusModule = LoadLibrary("gdiplus.dll");
+    if(!gdiPlusModule)
+        return false;
+
+    // get functions
+    GdiplusStartup = GetProcAddress(gdiPlusModule, "GdiplusStartup");
+    GdipCreateBitmapFromStream = GetProcAddress(gdiPlusModule, "GdipCreateBitmapFromStream");
+    GdipCreateHBITMAPFromBitmap = GetProcAddress(gdiPlusModule, "GdipCreateHBITMAPFromBitmap");
+    GdipDisposeImage = GetProcAddress(gdiPlusModule, "GdipDisposeImage");
+
+    if(!GdiplusStartup || !GdipCreateBitmapFromStream || !GdipCreateHBITMAPFromBitmap || !GdipDisposeImage)
+    {
+        FreeLibrary(gdiPlusModule);
+        gdiPlusModule = nullptr;
+        return false;
+    }
+
+    // startup
+    GdiplusStartupInput input;
+    ULONG_PTR token;
+
+    if(((GdiplusStartupPtr)GdiplusStartup)(&token, &input, nullptr) != GpStatus::Ok)
+    {
+        FreeLibrary(gdiPlusModule);
+        gdiPlusModule = nullptr;
+        return false;
+    }
+
+    return true;
 }
 
 void ImageLoader::headerCallback(const char *key, const char *value)
