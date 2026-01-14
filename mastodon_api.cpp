@@ -128,6 +128,29 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
     return parseStatus(json);
 }
 
+std::vector<MastodonAPI::Status> MastodonAPI::getPublicTimeline(PublicTimeline timeline)
+{
+    auto path = std::string("/api/v1/timelines/public");
+
+    if(timeline == PublicTimeline::Local)
+        path.append("?local=true");
+    else if(timeline == PublicTimeline::Remote)
+        path.append("?remote=true");
+
+    auto json = jsonGet(path.c_str());
+
+    if(getStatusCode() != 200 || json.is_discarded())
+        return {};
+
+    std::vector<Status> ret;
+
+    ret.reserve(json.size());
+    for(auto &jsonStatus : json)
+        ret.emplace_back(parseStatus(jsonStatus));
+
+    return ret;
+}
+
 json MastodonAPI::jsonGet(const char *path)
 {
     // prepare auth header

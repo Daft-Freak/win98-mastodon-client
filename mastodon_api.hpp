@@ -29,6 +29,13 @@ public:
         Direct,
     };
 
+    enum class PublicTimeline
+    {
+        All,
+        Local,
+        Remote,
+    };
+
     enum AccountFlags
     {
         Account_Locked          = 1 << 0,
@@ -135,6 +142,8 @@ public:
     // api methods
     std::optional<Account> getAccount(std::string_view id);
     std::optional<Status> getStatus(std::string_view id);
+
+    std::vector<Status> getPublicTimeline(PublicTimeline timeline = PublicTimeline::All);
 
     // should be more of an internal helper...
     nlohmann::json jsonGet(const char *path);
