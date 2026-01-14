@@ -143,6 +143,7 @@ public:
     std::optional<Account> getAccount(std::string_view id);
     std::optional<Status> getStatus(std::string_view id);
 
+    std::vector<Status> getHomeTimeline();
     std::vector<Status> getPublicTimeline(PublicTimeline timeline = PublicTimeline::All);
 
     // should be more of an internal helper...
