@@ -36,7 +36,7 @@ int mbedtls_platform_get_entropy(psa_driver_get_entropy_flags_t flags,
 
     if(CryptGenRandom(provider, (DWORD) output_size, output) == FALSE)
     {
-        CryptReleaseContext( provider, 0 );
+        CryptReleaseContext(provider, 0);
         return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
     }
 
@@ -105,7 +105,6 @@ HTTPSClient::~HTTPSClient()
     mbedtls_ssl_config_free(&config);
     mbedtls_ctr_drbg_free(&ctrDrbg);
     mbedtls_entropy_free(&entropy);
-    mbedtls_psa_crypto_free();
 }
 
 bool HTTPSClient::init()
