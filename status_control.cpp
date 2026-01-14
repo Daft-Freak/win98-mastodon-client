@@ -184,6 +184,11 @@ void StatusControl::setWidth(int width)
     InvalidateRect(windowHandle, nullptr, TRUE);
 }
 
+void StatusControl::setPosition(int x, int y)
+{
+    SetWindowPos(windowHandle, nullptr, x, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE);
+}
+
 LRESULT StatusControl::staticWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     // route to control instance through userdata

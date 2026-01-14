@@ -11,6 +11,7 @@ public:
     ~StatusControl();
 
     void setWidth(int width);
+    void setPosition(int x, int y);
 
     int getHeight() const {return height;}
 
