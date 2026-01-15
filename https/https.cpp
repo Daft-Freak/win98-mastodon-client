@@ -74,6 +74,8 @@ struct HTTPSClient final
 private:
     bool parse(const char *data, size_t len);
 
+    bool openConnection();
+
     mbedtls_net_context net;
     mbedtls_ssl_context ssl;
     mbedtls_ssl_config config;
@@ -92,6 +94,9 @@ private:
     // response parsing
     ParseState parseState = ParseState::Status;
     int status = 0;
+    int contentLength = -1;
+    size_t contentRead = 0;
+
     // for parsing large headers
     char headerBuf[4098];
     size_t headerBufOffset = 0;
@@ -169,12 +174,11 @@ bool HTTPSClient::open(const char *host, int port)
         return false;
     }
 
-    // TODO: should attempt connection here?
-
     this->host = host;
     this->port = port;
 
-    return true;
+    // connect
+    return openConnection();
 }
 
 bool HTTPSClient::close()
@@ -184,6 +188,9 @@ bool HTTPSClient::close()
 
     host = "";
     port = 0;
+
+    mbedtls_ssl_close_notify(&ssl);
+    mbedtls_net_close(&net);
 
     return true;
 }
@@ -205,40 +212,27 @@ void HTTPSClient::setDataCallback(HTTPSDataCallback cb)
 
 bool HTTPSClient::get(const char *path, const char *headers)
 {
-    // clear any old response data
 
-    // connect;
-    char portStr[10];
-    snprintf(portStr, sizeof(portStr), "%i", port);
-
-    int ret = mbedtls_net_connect(&net, host.c_str(), portStr, MBEDTLS_NET_PROTO_TCP);
-    if(ret != 0)
-    {
-        printf("mbedtls_net_connect failed, status: %i\n", ret);
-        return false;
-    }
-
-    // handshake
-    while((ret = mbedtls_ssl_handshake(&ssl)) != 0)
-    {
-        if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
-        {
-            printf("mbedtls_ssl_handshake failed, status: %i\n", ret);
-            return false;
-        }
-    }
-    
     // build request
     char buf[1024];
-    int len = snprintf(buf, sizeof(buf), "GET %s HTTP/1.0\r\nHost: %s\r\n%s\r\n",
+    int len = snprintf(buf, sizeof(buf), "GET %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
         path,
         host.c_str(),
         headers
     );
 
+    int ret;
+
     // write request
     while((ret = mbedtls_ssl_write(&ssl, (unsigned char *)buf, len)) <= 0)
     {
+        if(ret == MBEDTLS_ERR_NET_CONN_RESET || ret == MBEDTLS_ERR_NET_INVALID_CONTEXT)
+        {
+            // attempt to re-establish connection and try again
+            if(openConnection())
+                continue;
+        }
+
         if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
         {
             printf("mbedtls_ssl_write failed, status: %i\n", ret);
@@ -249,6 +243,8 @@ bool HTTPSClient::get(const char *path, const char *headers)
     // reset state
     parseState = ParseState::Status;
     status = 0;
+    contentLength = -1;
+    contentRead = 0;
     headerBufOffset = 0;
 
     // read response
@@ -277,13 +273,18 @@ bool HTTPSClient::get(const char *path, const char *headers)
 
         if(!parse(buf, ret))
             break;
+
+        // entire response is done, connection may be being kept alive
+        if(contentLength != -1 && contentRead == contentLength)
+            return true;
+
     }
-    while (1);
+    while(true);
 
-    mbedtls_ssl_close_notify(&ssl);
-    mbedtls_net_close(&net);
-
-    mbedtls_ssl_session_reset(&ssl);
+    // close if peer is going to anyway
+    // TODO: also check connection header?
+    if(ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)
+        mbedtls_net_close(&net);
 
     return ret == 0 || ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
 }
@@ -295,6 +296,8 @@ bool HTTPSClient::parse(const char *data, size_t len)
     {
         if(dataCb)
             dataCb(this, data, len, userData);
+
+        contentRead += len;
 
         return true;
     }
@@ -339,6 +342,8 @@ bool HTTPSClient::parse(const char *data, size_t len)
 
             if(dataCb)
                 dataCb(this, data + offset, len - offset, userData);
+
+            contentRead += len - offset;
             return true;
         }
 
@@ -378,17 +383,19 @@ bool HTTPSClient::parse(const char *data, size_t len)
             while(!value.empty() && value.front() == ' ')
                 value.remove_prefix(1);
 
+            // have to copy to add terminators for callback...
+            std::string keyCopy(key), valueCopy(value);
+
+            // lowercase key
+            std::transform(keyCopy.begin(), keyCopy.end(), keyCopy.begin(), ::tolower);
+
+            // parse headers we need to know about
+            if(keyCopy == "content-length")
+                std::from_chars(value.data(), value.data() + value.size(), contentLength);
+
             // pass to callback
             if(headerCb)
-            {
-                // have to copy to add terminators...
-                std::string keyCopy(key), valueCopy(value);
-
-                // lowercase key
-                std::transform(keyCopy.begin(), keyCopy.end(), keyCopy.begin(), ::tolower);
-
                 headerCb(this, keyCopy.c_str(), valueCopy.c_str(), userData);
-            }
         }
     }
 
@@ -401,6 +408,35 @@ bool HTTPSClient::parse(const char *data, size_t len)
         memcpy(headerBuf + headerBufOffset, data + offset, copy);
 
         headerBufOffset += remainingLen;
+    }
+
+    return true;
+}
+
+bool HTTPSClient::openConnection()
+{
+    // open conenction
+    char portStr[10];
+    snprintf(portStr, sizeof(portStr), "%i", port);
+
+    int ret = mbedtls_net_connect(&net, host.c_str(), portStr, MBEDTLS_NET_PROTO_TCP);
+    if(ret != 0)
+    {
+        printf("mbedtls_net_connect failed, status: %i\n", ret);
+        return false;
+    }
+
+    // reset SSL session
+    mbedtls_ssl_session_reset(&ssl);
+
+    // handshake
+    while((ret = mbedtls_ssl_handshake(&ssl)) != 0)
+    {
+        if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
+        {
+            printf("mbedtls_ssl_handshake failed, status: %i\n", ret);
+            return false;
+        }
     }
 
     return true;
