@@ -32,6 +32,7 @@ LIB_FUNC void HTTPSClient_setHeaderCallback(HTTPSClient *client, HTTPSHeaderCall
 LIB_FUNC void HTTPSClient_setDataCallback(HTTPSClient *client, HTTPSDataCallback cb);
 
 LIB_FUNC bool HTTPSClient_get(HTTPSClient *client, const char *path, const char *headers);
+LIB_FUNC bool HTTPSClient_post(HTTPSClient *client, const char *path, const char *headers, const void *data, size_t dataSize);
 
 LIB_FUNC int HTTPSClient_getStatus(HTTPSClient *client);
 

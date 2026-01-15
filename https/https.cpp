@@ -68,6 +68,7 @@ struct HTTPSClient final
     void setDataCallback(HTTPSDataCallback cb);
 
     bool get(const char *path, const char *headers);
+    bool post(const char *path, const char *headers, const void *data, size_t dataSize);
 
     int getStatus() const {return status;}
 
@@ -75,6 +76,8 @@ private:
     bool parse(const char *data, size_t len);
 
     bool openConnection();
+
+    bool makeRequest(const char *method, const char *path, const char *headers, const void *data, size_t dataSize);
 
     mbedtls_net_context net;
     mbedtls_ssl_context ssl;
@@ -212,81 +215,12 @@ void HTTPSClient::setDataCallback(HTTPSDataCallback cb)
 
 bool HTTPSClient::get(const char *path, const char *headers)
 {
+    return makeRequest("GET", path, headers, nullptr, 0);
+}
 
-    // build request
-    char buf[1024];
-    int len = snprintf(buf, sizeof(buf), "GET %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
-        path,
-        host.c_str(),
-        headers
-    );
-
-    int ret;
-
-    // write request
-    while((ret = mbedtls_ssl_write(&ssl, (unsigned char *)buf, len)) <= 0)
-    {
-        if(ret == MBEDTLS_ERR_NET_CONN_RESET || ret == MBEDTLS_ERR_NET_INVALID_CONTEXT)
-        {
-            // attempt to re-establish connection and try again
-            if(openConnection())
-                continue;
-        }
-
-        if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
-        {
-            printf("mbedtls_ssl_write failed, status: %i\n", ret);
-            return false;
-        }
-    }
-
-    // reset state
-    parseState = ParseState::Status;
-    status = 0;
-    contentLength = -1;
-    contentRead = 0;
-    headerBufOffset = 0;
-
-    // read response
-    do
-    {
-        len = sizeof(buf);
-        ret = mbedtls_ssl_read(&ssl, (unsigned char *)buf, len);
-
-        // not errors
-        if(ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE || ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET)
-            continue;
-
-        // server closed connection
-        if(ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)
-            break;
-
-        if(ret < 0)
-        {
-            printf("mbedtls_ssl_read failed, status: %i\n", ret);
-            break;
-        }
-
-        // EOF
-        if(ret == 0)
-            break;
-
-        if(!parse(buf, ret))
-            break;
-
-        // entire response is done, connection may be being kept alive
-        if(contentLength != -1 && contentRead == contentLength)
-            return true;
-
-    }
-    while(true);
-
-    // close if peer is going to anyway
-    // TODO: also check connection header?
-    if(ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)
-        mbedtls_net_close(&net);
-
-    return ret == 0 || ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
+bool HTTPSClient::post(const char *path, const char *headers, const void *data, size_t dataSize)
+{
+    return makeRequest("POST", path, headers, data, dataSize);
 }
 
 bool HTTPSClient::parse(const char *data, size_t len)
@@ -442,6 +376,98 @@ bool HTTPSClient::openConnection()
     return true;
 }
 
+bool HTTPSClient::makeRequest(const char *method, const char *path, const char *headers, const void *data, size_t dataSize)
+{
+    // build request
+    char buf[1024];
+    int len = snprintf(buf, sizeof(buf), "%s %s HTTP/1.1\r\nHost: %s\r\n%s\r\n",
+        method,
+        path,
+        host.c_str(),
+        headers
+    );
+
+    int ret;
+
+    // write request
+    while((ret = mbedtls_ssl_write(&ssl, (unsigned char *)buf, len)) <= 0)
+    {
+        if(ret == MBEDTLS_ERR_NET_CONN_RESET || ret == MBEDTLS_ERR_NET_INVALID_CONTEXT)
+        {
+            // attempt to re-establish connection and try again
+            if(openConnection())
+                continue;
+        }
+
+        if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
+        {
+            printf("mbedtls_ssl_write failed, status: %i\n", ret);
+            return false;
+        }
+    }
+
+    // write data
+    if(data)
+    {
+        while((ret = mbedtls_ssl_write(&ssl, (const unsigned char *)data, dataSize)) <= 0)
+        {
+            if(ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
+            {
+                printf("mbedtls_ssl_write failed, status: %i\n", ret);
+                return false;
+            }
+        }
+    }
+
+    // reset state
+    parseState = ParseState::Status;
+    status = 0;
+    contentLength = -1;
+    contentRead = 0;
+    headerBufOffset = 0;
+
+    // read response
+    do
+    {
+        len = sizeof(buf);
+        ret = mbedtls_ssl_read(&ssl, (unsigned char *)buf, len);
+
+        // not errors
+        if(ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE || ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET)
+            continue;
+
+        // server closed connection
+        if(ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)
+            break;
+
+        if(ret < 0)
+        {
+            printf("mbedtls_ssl_read failed, status: %i\n", ret);
+            break;
+        }
+
+        // EOF
+        if(ret == 0)
+            break;
+
+        if(!parse(buf, ret))
+            break;
+
+        // entire response is done, connection may be being kept alive
+        if(contentLength != -1 && contentRead == contentLength)
+            return true;
+
+    }
+    while(true);
+
+    // close if peer is going to anyway
+    // TODO: also check connection header?
+    if(ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)
+        mbedtls_net_close(&net);
+
+    return ret == 0 || ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
+}
+
 // API wrappers
 HTTPSClient *HTTPSClient_create()
 {
@@ -489,6 +515,11 @@ void HTTPSClient_setDataCallback(HTTPSClient *client, HTTPSDataCallback cb)
 bool HTTPSClient_get(HTTPSClient *client, const char *path, const char *headers)
 {
     return client->get(path, headers);
+}
+
+bool HTTPSClient_post(HTTPSClient *client, const char *path, const char *headers, const void *data, size_t dataSize)
+{
+    return client->post(path, headers, data, dataSize);
 }
 
 int HTTPSClient_getStatus(HTTPSClient *client)
