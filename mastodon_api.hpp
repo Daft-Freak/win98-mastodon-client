@@ -148,6 +148,7 @@ public:
 
     // should be more of an internal helper...
     nlohmann::json jsonGet(const char *path);
+    nlohmann::json jsonPost(const char *path, nlohmann::json &json);
 
     int getStatusCode() const {return status;}
 

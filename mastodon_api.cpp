@@ -194,6 +194,37 @@ json MastodonAPI::jsonGet(const char *path)
     return ret;
 }
 
+json MastodonAPI::jsonPost(const char *path, json &json)
+{
+    // encode data
+    auto dataStr = json.dump();
+
+    // prepare headers
+    char headers[512] = {};
+    int offset = 0;
+    if(!token.empty())
+        offset = snprintf(headers, sizeof(headers), "Authorization: Bearer %s\r\n", token.c_str());
+
+    snprintf(headers + offset, sizeof(headers) - offset, "Content-Type: application/json\r\nContent-Length: %u\r\n",
+        dataStr.length()    
+    );
+
+    // make request
+    if(!client || !HTTPSClient_post(client, path, headers, dataStr.data(), dataStr.length()))
+        return json::value_t::discarded;
+
+    // store status for later
+    status = HTTPSClient_getStatus(client);
+
+    // parse json
+    auto ret = json::parse(responseData, nullptr, false);
+
+    // clear buffer now that we've parsed it
+    responseData = {};
+
+    return ret;
+}
+
 // forward to class
 void MastodonAPI::staticHeaderCallback(HTTPSClient *, const char *key, const char *value, void *userData)
 {
