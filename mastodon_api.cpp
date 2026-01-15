@@ -128,6 +128,24 @@ std::optional<MastodonAPI::Status> MastodonAPI::getStatus(std::string_view id)
     return parseStatus(json);
 }
 
+std::optional<MastodonAPI::Status> MastodonAPI::createStatus(std::string_view content, std::string_view replyTo)
+{
+    auto path = std::string("/api/v1/statuses");
+
+    json postData;
+    postData["status"] = content;
+
+    if(!replyTo.empty())
+        postData["in_reply_to_id"] = replyTo;
+
+    auto json = jsonPost(path.c_str(), postData);
+
+    if(getStatusCode() != 200 || json.is_discarded())
+        return {};
+
+    return parseStatus(json);
+}
+
 std::vector<MastodonAPI::Status> MastodonAPI::getHomeTimeline()
 {
     auto path = std::string("/api/v1/timelines/home");
