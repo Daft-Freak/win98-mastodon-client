@@ -118,18 +118,17 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             UINT height = HIWORD(lParam);
             unsigned totalStatusHeight = 0;
 
-            // reset scroll pos so statuses are positioned correctly
+            // get scroll pos to adjust positions
             SCROLLINFO si;
             si.cbSize = sizeof(si);
             si.fMask = SIF_POS;
-            si.nPos = 0;
-            SetScrollInfo(windowHandle, SB_VERT, &si, FALSE);
+            GetScrollInfo(windowHandle, SB_VERT, &si);
             
             // resize and position all statuses
             // also calculate total height while doing this
             for(auto &control : statusControls)
             {
-                control->setPosition(0, totalStatusHeight);
+                control->setPosition(0, totalStatusHeight - si.nPos);
                 control->setWidth(width);
                 totalStatusHeight += control->getHeight();
             }
