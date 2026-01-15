@@ -7,6 +7,14 @@ BEGIN
         MENUITEM "E&xit", ID_FILE_EXIT
     END
 
+    POPUP "&Timeline"
+    BEGIN
+        MENUITEM "&Home",   ID_TIMELINE_HOME
+        MENUITEM "&Local",  ID_TIMELINE_LOCAL
+        MENUITEM "&Remote", ID_TIMELINE_REMOTE
+        MENUITEM "&All",    ID_TIMELINE_ALL
+    END
+
     POPUP "&Help"
     BEGIN
         MENUITEM "&About ...", ID_HELP_ABOUT

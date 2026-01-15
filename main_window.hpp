@@ -23,6 +23,8 @@ private:
 
     void updateScrollPos(int newPos);
 
+    void createStatusControls(const std::vector<MastodonAPI::Status> &statuses);
+
     static constexpr char className[] = "MainWindow";
 
     HWND windowHandle = nullptr;

@@ -50,16 +50,9 @@ void MainWindow::create()
     // read config file
     loadConfig();
 
-    // attempt to display a status
-    auto status = api.getStatus("115860558642813135");
-
-    if(status)
-    {
-        RECT r;
-        GetClientRect(windowHandle, &r);
-        auto statusControl = new StatusControl(api, imageLoader, *status, windowHandle, r.left, r.top, r.right - r.left);
-        statusControls.push_back(statusControl);
-    }
+    // display home timeline
+    auto timeline = api.getHomeTimeline();
+    createStatusControls(timeline);
 }
 
 MainWindow::~MainWindow()
@@ -85,6 +78,22 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             {
                 case ID_FILE_EXIT:
                     PostMessage(hwnd, WM_CLOSE, 0, 0);
+                    break;
+
+                case ID_TIMELINE_HOME:
+                    createStatusControls(api.getHomeTimeline());
+                    break;
+                
+                case ID_TIMELINE_LOCAL:
+                    createStatusControls(api.getPublicTimeline(MastodonAPI::PublicTimeline::Local));
+                    break;
+
+                case ID_TIMELINE_REMOTE:
+                    createStatusControls(api.getPublicTimeline(MastodonAPI::PublicTimeline::Remote));
+                    break;
+
+                case ID_TIMELINE_ALL:
+                    createStatusControls(api.getPublicTimeline(MastodonAPI::PublicTimeline::All));
                     break;
 
                 case ID_HELP_ABOUT:
@@ -238,4 +247,35 @@ void MainWindow::updateScrollPos(int newPos)
         ScrollWindow(windowHandle, 0, origPos - si.nPos, nullptr, nullptr);
         UpdateWindow(windowHandle);
     }
+}
+
+void MainWindow::createStatusControls(const std::vector<MastodonAPI::Status> &timeline)
+{
+    // get client rect to calc initial size
+    RECT r;
+    GetClientRect(windowHandle, &r);
+
+    // destroy old controls
+    for(auto &control : statusControls)
+        delete control;
+
+    statusControls.clear();
+
+    // create the new controls
+    int y = 0;
+    for(auto &status : timeline)
+    {
+        statusControls.push_back(new StatusControl(api, imageLoader, status, windowHandle, r.left, y, r.right - r.left));
+        y += statusControls.back()->getHeight();
+    }
+
+    // reset scroll
+    SCROLLINFO si;
+    si.cbSize = sizeof(si);
+    si.fMask = SIF_POS | SIF_RANGE;
+    si.nPos = 0;
+    si.nMin = 0;
+    si.nMax = y;
+
+    SetScrollInfo(windowHandle, SB_VERT, &si, TRUE);
 }
