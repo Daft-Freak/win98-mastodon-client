@@ -29,6 +29,18 @@ std::wstring HTMLParser::parseToText(std::string_view htmlStr)
     docContent.reserve(htmlStr.size() + 13);
     docContent.append("<html>").append(htmlStr).append("</html>");
 
+    // count how many <br> tags are in the original content
+    int numBr = 0;
+    size_t pos = 0;
+    while(true)
+    {
+        pos = htmlStr.find("<br>", pos + 1);
+        if(pos != std::string::npos)
+            numBr++;
+        else
+            break;
+    }
+
     // convert to wide
     std::wstring wStr;
     int size = MultiByteToWideChar(CP_UTF8, 0, docContent.c_str(), -1, nullptr, 0);
@@ -40,8 +52,31 @@ std::wstring HTMLParser::parseToText(std::string_view htmlStr)
         return L"";
     }
 
+    // add some extra space for fixing up <br> tags
+    size += numBr;
+
     wStr.resize(size);
     MultiByteToWideChar(CP_UTF8, 0, docContent.c_str(), -1, wStr.data(), size);
+
+    // fixup <br> -> <br/>
+    // (valid html, but this is an xml parser...)
+    if(numBr)
+    {
+        while(true)
+        {
+            auto pos = wStr.find(L"<br>");
+            if(pos == std::wstring::npos)
+                break;
+
+            pos += 3; // move to end
+
+            // copy remaining data forwards
+            int charCount = (wStr.size() - (pos + 1));
+            memmove(wStr.data() + pos + 1, wStr.data() + pos, charCount * sizeof(wchar_t));
+            // insert slash
+            wStr[pos] = '/';
+        }
+    }
 
     // then to BSTR
     auto bstr = SysAllocString(wStr.c_str());
@@ -91,6 +126,9 @@ std::wstring HTMLParser::parseNodeListText(IXMLDOMNodeList *nodeList)
         VARIANT_BOOL hasChildren;
         node->hasChildNodes(&hasChildren);
 
+        BSTR nodeName;
+        node->get_nodeName(&nodeName);
+
         if(hasChildren)
         {
             IXMLDOMNodeList *childNodeList;
@@ -104,14 +142,11 @@ std::wstring HTMLParser::parseNodeListText(IXMLDOMNodeList *nodeList)
             }
 
             // basic paragraph handling
-            BSTR nodeName;
-            node->get_nodeName(&nodeName);
-
             if(std::wstring_view(nodeName) == L"p")
                 ret.append(L"\n\n");
-
-            SysFreeString(nodeName);
         }
+        else if(std::wstring_view(nodeName) == L"br") // <br> -> newline
+            ret.append(L"\n");
         else // no children, get text
         {
             BSTR text;
@@ -119,6 +154,8 @@ std::wstring HTMLParser::parseNodeListText(IXMLDOMNodeList *nodeList)
             ret.append(text);
             SysFreeString(text);
         }
+
+        SysFreeString(nodeName);
 
         node->Release();
     }
