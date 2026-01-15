@@ -221,6 +221,9 @@ LRESULT StatusControl::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             // render image
             if(image)
             {
+                SetStretchBltMode(dc, HALFTONE);
+                SetBrushOrgEx(dc, 0, 0, nullptr);
+
                 OLE_XSIZE_HIMETRIC srcW, srcH;
                 image->get_Width(&srcW);
                 image->get_Height(&srcH);
