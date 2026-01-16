@@ -1,4 +1,5 @@
 #define IDR_MAINMENU 101
+#define IDD_NEW_STATUS 102
 
 #define ID_FILE_EXIT       9001
 
@@ -8,3 +9,5 @@
 #define ID_TIMELINE_ALL    9005
 
 #define ID_HELP_ABOUT      9006
+
+#define IDC_POST_EDIT 100
