@@ -35,5 +35,5 @@ FONT 8, "MS Shell Dlg"
 BEGIN
     DEFPUSHBUTTON   "&Post",   IDOK         , 80, 46,  40, 14
     PUSHBUTTON      "&Cancel", IDCANCEL     , 35, 46,  40, 14
-    EDITTEXT                   IDC_POST_EDIT,  0,  0, 120, 46, ES_MULTILINE | ES_WANTRETURN
+    EDITTEXT                   IDC_POST_EDIT,  0,  0, 120, 46, WS_VSCROLL | ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL
 END
