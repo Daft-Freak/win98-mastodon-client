@@ -279,6 +279,10 @@ void StatusControl::convertStatusContent()
 
     // remove the null
     contentText.pop_back();
+
+    // trim final newline
+    if(len > 1 && contentText.back() == '\n')
+        contentText.pop_back();
 }
 
 void StatusControl::getAccountInfo()
