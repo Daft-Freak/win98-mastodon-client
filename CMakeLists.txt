@@ -19,6 +19,7 @@ add_executable(win98test WIN32
     main_window.cpp
     main.cpp
     mastodon_api.cpp
+    post_dialog.cpp
     resource.rc
     status_control.cpp
     timestamp.cpp
