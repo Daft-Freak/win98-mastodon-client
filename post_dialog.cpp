@@ -51,7 +51,7 @@ BOOL PostDialog::dlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 case IDOK:
                 {
                     auto editWnd = GetDlgItem(hwnd, IDC_POST_EDIT);
-                    int len = GetWindowTextLength(editWnd);
+                    int len = GetWindowTextLength(editWnd) + 1;
                     text.resize(len);
                     GetWindowText(editWnd, text.data(), len);
 
