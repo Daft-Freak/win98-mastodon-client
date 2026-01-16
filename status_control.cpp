@@ -3,13 +3,14 @@
 #include "app.hpp"
 #include "html_parser.hpp"
 #include "image_loader.hpp"
-
+#include "post_dialog.hpp"
 
 #define IDC_DISPLAY_NAME_STATIC 101
 #define IDC_HANDLE_STATIC       102
 #define IDC_DATE_STATIC         103
 #define IDC_CONTENT_STATIC      104
 #define IDC_AVATAR_STATIC       105
+#define IDC_REPLY_BUTTON        106
 
 bool StatusControl::classRegistered = false;
 
@@ -55,13 +56,17 @@ StatusControl::StatusControl(MastodonAPI &api, ImageLoader &imageLoader, const M
     getAccountInfo();
     loadMediaImage();
 
+    // all the text
     displayNameControl = CreateWindow("STATIC", accountDisplayName.c_str(), WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DISPLAY_NAME_STATIC, instHandle, nullptr);
     handleControl      = CreateWindow("STATIC", accountHandle.c_str()     , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_HANDLE_STATIC      , instHandle, nullptr);
     dateControl        = CreateWindow("STATIC", dateTime.c_str()          , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_DATE_STATIC        , instHandle, nullptr);
     contentControl     = CreateWindow("STATIC", contentText.c_str()       , WS_CHILD | WS_VISIBLE, 0, 0, 150, 20, windowHandle, (HMENU)IDC_CONTENT_STATIC     , instHandle, nullptr);
 
+    // avatar
     avatarControl      = CreateWindow("STATIC", "avatar", WS_CHILD | WS_VISIBLE | SS_BITMAP, 0, 0, 40, 40, windowHandle, (HMENU)IDC_AVATAR_STATIC, instHandle, nullptr);
     SendDlgItemMessage(windowHandle, IDC_AVATAR_STATIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)avatarBitmap);
+
+    CreateWindow("BUTTON", "Reply", WS_CHILD | WS_VISIBLE, 0, 0, 50, 25, windowHandle, (HMENU)IDC_REPLY_BUTTON, instHandle, nullptr);
 
     // create fonts if not already there
     // FIXME: another thing we technically leak...
@@ -134,6 +139,7 @@ void StatusControl::setWidth(int width)
     int margin = 8;
     int avatarSize = 40;
     int avatarPadding = 8;
+    int buttonMarginTop = 5;
 
     int contentWidth = width - margin * 2;
     int nameWidth = contentWidth - (avatarSize + avatarPadding);
@@ -182,9 +188,15 @@ void StatusControl::setWidth(int width)
     int contentPadding = 8;
 
     // calc total height
-    height = displayNameHeight + handleHeight + dateHeight + contentRect.bottom + contentPadding + margin;
-    
-    // only add the bottom margin if there's an image (content ends up with an empty line at the bottom)
+    height = displayNameHeight
+           + handleHeight
+           + dateHeight
+           + contentRect.bottom
+           + contentPadding
+           + margin * 2
+           + 30 /*buttons*/; 
+
+    // add extra padding between text and image
     if(image)
         height += imageHeight + margin;
 
@@ -202,10 +214,24 @@ void StatusControl::setWidth(int width)
     SetWindowPos(dateControl       , nullptr, nameX , y, nameWidth   , dateHeight, SWP_NOZORDER);
     y += dateHeight + contentPadding;
     SetWindowPos(contentControl    , nullptr, margin, y, contentWidth, contentRect.bottom, SWP_NOZORDER);
+    y += contentRect.bottom;
 
-    // save image pos for paint
-    imageX = margin + (contentWidth - imageWidth) / 2;
-    imageY = y + contentRect.bottom;
+    if(image)
+    {
+        y += margin;
+
+        // save image pos for paint
+        imageX = margin + (contentWidth - imageWidth) / 2;
+        imageY = y;
+
+        y += imageHeight;
+    }
+
+    y += buttonMarginTop;
+
+    // buttons
+    auto buttonHandle = GetDlgItem(windowHandle, IDC_REPLY_BUTTON);
+    SetWindowPos(buttonHandle, nullptr, margin, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE);
 
     // force redraw
     InvalidateRect(windowHandle, nullptr, TRUE);
@@ -240,6 +266,21 @@ LRESULT StatusControl::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 {
     switch(msg)
     {
+        case WM_COMMAND:
+        {
+            switch(LOWORD(wParam))
+            {
+                case IDC_REPLY_BUTTON:
+                {
+                    PostDialog dialog(windowHandle);
+                    if(dialog.show() == IDOK)
+                        api.createStatus(dialog.getText(), status.id);
+                    break;
+                }
+            }
+            break;
+        }
+
         case WM_PAINT:
         {
             PAINTSTRUCT ps;
@@ -280,8 +321,8 @@ void StatusControl::convertStatusContent()
     // remove the null
     contentText.pop_back();
 
-    // trim final newline
-    if(len > 1 && contentText.back() == '\n')
+    // trim final newlines
+    while(!contentText.empty() && contentText.back() == '\n')
         contentText.pop_back();
 }
 
