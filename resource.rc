@@ -17,6 +17,11 @@ BEGIN
         MENUITEM "&All",    ID_TIMELINE_ALL
     END
 
+    POPUP "&Status"
+    BEGIN
+        MENUITEM "&New",    ID_STATUS_NEW
+    END
+
     POPUP "&Help"
     BEGIN
         MENUITEM "&About ...", ID_HELP_ABOUT

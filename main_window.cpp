@@ -1,6 +1,7 @@
 #include "main_window.hpp"
 
 #include "app.hpp"
+#include "post_dialog.hpp"
 #include "resource.h"
 #include "status_control.hpp"
 
@@ -95,6 +96,15 @@ LRESULT MainWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 case ID_TIMELINE_ALL:
                     createStatusControls(api.getPublicTimeline(MastodonAPI::PublicTimeline::All));
                     break;
+
+                case ID_STATUS_NEW:
+                {
+                    PostDialog postDialog(windowHandle);
+
+                    if(postDialog.show() == IDOK)
+                        api.createStatus(postDialog.getText());
+                    break;
+                }
 
                 case ID_HELP_ABOUT:
                     MessageBox(hwnd, "A program!", "About", MB_ICONINFORMATION | MB_OK);
