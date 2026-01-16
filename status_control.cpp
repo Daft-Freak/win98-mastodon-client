@@ -13,6 +13,9 @@
 
 bool StatusControl::classRegistered = false;
 
+HFONT StatusControl::defaultFont = nullptr;
+HFONT StatusControl::boldFont = nullptr;
+
 StatusControl::StatusControl(MastodonAPI &api, ImageLoader &imageLoader, const MastodonAPI::Status &status, HWND parent, int x, int y, int width) : api(api), imageLoader(imageLoader), status(status)
 {
     auto instHandle = App::get()->getInstanceHandle();
@@ -60,6 +63,27 @@ StatusControl::StatusControl(MastodonAPI &api, ImageLoader &imageLoader, const M
     avatarControl      = CreateWindow("STATIC", "avatar", WS_CHILD | WS_VISIBLE | SS_BITMAP, 0, 0, 40, 40, windowHandle, (HMENU)IDC_AVATAR_STATIC, instHandle, nullptr);
     SendDlgItemMessage(windowHandle, IDC_AVATAR_STATIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)avatarBitmap);
 
+    // create fonts if not already there
+    // FIXME: another thing we technically leak...
+    if(!defaultFont)
+    {
+        NONCLIENTMETRICS ncMetrics;
+        ncMetrics.cbSize = sizeof(NONCLIENTMETRICS);
+        SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncMetrics, 0 );
+        defaultFont = CreateFontIndirect(&ncMetrics.lfMessageFont);
+
+        // create bold font
+        auto logFont = ncMetrics.lfMessageFont;
+        logFont.lfWeight = FW_BOLD;
+        boldFont = CreateFontIndirect(&logFont);
+    }
+
+    // set fonts
+    SendDlgItemMessage(windowHandle, IDC_DISPLAY_NAME_STATIC, WM_SETFONT, (WPARAM)boldFont   , TRUE);
+    SendDlgItemMessage(windowHandle, IDC_HANDLE_STATIC      , WM_SETFONT, (WPARAM)defaultFont, TRUE);
+    SendDlgItemMessage(windowHandle, IDC_DATE_STATIC        , WM_SETFONT, (WPARAM)defaultFont, TRUE);
+    SendDlgItemMessage(windowHandle, IDC_CONTENT_STATIC     , WM_SETFONT, (WPARAM)defaultFont, TRUE);
+
     // set width to calculate layout
     setWidth(width);
 }
@@ -86,7 +110,7 @@ StatusControl::~StatusControl()
 
 void StatusControl::setWidth(int width)
 {
-    auto measureText = [](HWND window, int width)
+    auto measureText = [](HWND window, int width, HFONT font = defaultFont)
     {
         // get window text
         std::string text;
@@ -96,9 +120,12 @@ void StatusControl::setWidth(int width)
         // draw text using the window's DC
         // use DT_CALCRECT to not actually draw it
         auto dc = GetDC(window);
+        auto oldFont = SelectObject(dc, font);
         RECT r = {};
         r.right = width;
         DrawText(dc, text.c_str(), text.size(), &r, DT_CALCRECT | DT_WORDBREAK | DT_LEFT);
+        
+        SelectObject(dc, oldFont);
         ReleaseDC(window, dc);
 
         return r;
@@ -145,7 +172,7 @@ void StatusControl::setWidth(int width)
     }
 
     // measure size of text
-    auto displayNameHeight = measureText(displayNameControl, nameWidth).bottom;
+    auto displayNameHeight = measureText(displayNameControl, nameWidth, boldFont).bottom;
     auto handleHeight = measureText(handleControl, nameWidth).bottom;
     auto dateHeight = measureText(dateControl, nameWidth).bottom;
 

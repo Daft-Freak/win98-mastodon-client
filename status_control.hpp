@@ -25,6 +25,7 @@ private:
     static constexpr char className[] = "StatusControl";
 
     static bool classRegistered;
+    static HFONT defaultFont, boldFont;
 
     MastodonAPI &api;
     ImageLoader &imageLoader;
